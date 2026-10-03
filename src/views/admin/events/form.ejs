@@ -40,9 +40,14 @@
 
 <div class="page-head">
 
-  <h1><%= isEdit ? t('events.edit') : t('events.new') %></h1>
+  <div><h1><%= isEdit ? t('events.edit') : t('events.new') %></h1><p class="page-subtitle"><%= t('events.editorIntro') %></p></div>
 
-  <a class="btn btn--ghost" href="<%= b %>/events"><%= t('common.back') %></a>
+  <div class="page-head__actions">
+    <% if (isEdit && (tenantPermissions.tenantManage || tenantPermissions.aiMarketing)) { %>
+    <a class="btn btn--secondary" href="<%= b %>/ai/marketing?eventId=<%= event._id %>"><%= t('marketing.forEvent') %></a>
+    <% } %>
+    <a class="btn btn--ghost" href="<%= b %>/events"><%= t('common.back') %></a>
+  </div>
 
 </div>
 
@@ -229,6 +234,21 @@
       </div>
 
 
+
+      <div class="card">
+        <h2 class="card__title"><%= t('events.registration') %></h2>
+        <p class="muted sm"><%= t('events.registrationHelp') %></p>
+        <label class="field"><span><%= t('events.registrationType') %></span>
+          <select name="registrationType" id="registrationType" aria-controls="registrationLinkField">
+            <% ['', 'registration', 'purchase'].forEach(function(type){ %>
+              <option value="<%= type %>" <%= (event?.registration?.type || '') === type ? 'selected' : '' %>><%= t(`events.registrationType.${type || 'none'}`) %></option>
+            <% }); %>
+          </select>
+        </label>
+        <label class="field" id="registrationLinkField"><span><%= t('events.registrationUrl') %></span>
+          <input type="url" name="registrationUrl" id="registrationUrl" dir="ltr" maxlength="2048" placeholder="https://…" value="<%= event?.registration?.url || '' %>">
+        </label>
+      </div>
 
       <div class="card">
 

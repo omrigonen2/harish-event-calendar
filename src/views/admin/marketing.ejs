@@ -1,82 +1,56 @@
 <% layout('layouts/admin') -%>
-<% const b = `/admin/${tenant.slug}`; const lang = tenantSettings.defaultLanguage; %>
-<div class="page-head"><h1><%= t('nav.marketing') %></h1></div>
-
-<div class="grid grid--2">
-  <div class="card">
-    <h2 class="card__title"><%= t('marketing.generate') %></h2>
-    <form method="post" action="<%= b %>/ai/marketing" class="form">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <div class="form--row">
-        <label class="field"><span><%= t('events.startDate') %></span><input type="date" name="from" value="<%= form.from || '' %>"></label>
-        <label class="field"><span><%= t('events.endDate') %></span><input type="date" name="to" value="<%= form.to || '' %>"></label>
-      </div>
-      <label class="field"><span><%= t('events.audiences') %></span>
-        <select name="audience">
-          <option value=""><%= t('events.anyAudience') %></option>
-          <% audiences.forEach(function(a){ %><option value="<%= a._id %>" <%= String(form.audience)===String(a._id)?'selected':'' %>><%= i18n(a.name, lang) %></option><% }); %>
-        </select>
-      </label>
-      <label class="field"><span><%= t('events.categories') %></span>
-        <select name="category">
-          <option value=""><%= t('events.anyCategory') %></option>
-          <% categories.forEach(function(c){ %><option value="<%= c._id %>" <%= String(form.category)===String(c._id)?'selected':'' %>><%= i18n(c.name, lang) %></option><% }); %>
-        </select>
-      </label>
-      <label class="field"><span><%= t('settings.defaultLang') %></span>
-        <select name="language">
-          <% (tenantSettings.supportedLanguages||[]).forEach(function(code){ %>
-            <option value="<%= code %>" <%= form.language===code?'selected':'' %>><%= languageLabel(code) %></option>
-          <% }); %>
-        </select>
-      </label>
-      <label class="field"><span><%= t('marketing.platform') %></span>
-        <select name="platform">
-          <% platforms.forEach(function(p){ %><option value="<%= p %>" <%= form.platform===p?'selected':'' %>><%= tPlatform(p) %></option><% }); %>
-        </select>
-      </label>
-      <label class="field"><span><%= t('marketing.keywords') %></span><input type="text" name="keywords" value="<%= form.keywords || '' %>"></label>
-
-      <div class="card card--nested">
-        <label class="check">
-          <input type="checkbox" name="includeCalendarLink" <%= form.includeCalendarLink === 'on' || form.includeCalendarLink === true ? 'checked' : '' %>>
-          <%= t('marketing.includeCalendarLink') %>
-        </label>
-        <p class="muted sm"><%= t('marketing.includeCalendarLinkHelp') %></p>
-        <label class="field"><span><%= t('marketing.calendarView') %></span>
-          <select name="calendarView">
-            <% ['list','cards','agenda','month'].forEach(function(v){ %>
-              <option value="<%= v %>" <%= (form.calendarView || 'list')===v?'selected':'' %>><%= tView(v) %></option>
-            <% }); %>
-          </select>
-        </label>
-      </div>
-
-      <button class="btn btn--primary" type="submit"><%= t('marketing.generateBtn') %></button>
-    </form>
-  </div>
-
-  <div class="card">
-    <h2 class="card__title"><%= t('marketing.result') %></h2>
-    <% if (typeof error !== 'undefined' && error) { %>
-      <div class="flash flash--error"><%= error %></div>
-    <% } %>
-    <% if (typeof matchedCount !== 'undefined') { %>
-      <p class="muted"><%= matchedCount %> <%= t('marketing.matchedEvents') %></p>
-    <% } %>
-    <% if (typeof calendarLink !== 'undefined' && calendarLink) { %>
-      <div class="link-box">
-        <label class="field"><span><%= t('marketing.calendarLink') %></span>
-          <input type="text" id="calendarLinkField" readonly value="<%= calendarLink %>">
-        </label>
-        <button class="btn btn--ghost btn--sm" type="button" onclick="navigator.clipboard.writeText(document.getElementById('calendarLinkField').value)"><%= t('marketing.copyLink') %></button>
-      </div>
-    <% } %>
-    <% if (result) { %>
-      <textarea class="result-area" id="resultArea" rows="16" readonly><%= result %></textarea>
-      <button class="btn btn--secondary btn--sm" type="button" onclick="navigator.clipboard.writeText(document.getElementById('resultArea').value)"><%= t('marketing.copyMessage') %></button>
-    <% } else { %>
-      <p class="muted"><%= t('marketing.resultPlaceholder') %></p>
-    <% } %>
-  </div>
+<% const b = `/admin/${tenant.slug}`; const lang = tenantSettings.defaultLanguage; const mode = form.mode || 'range'; %>
+<div class="page-head">
+  <div><p class="eyebrow"><%= t('nav.marketing') %></p><h1><%= t('marketing.pageTitle') %></h1><p class="page-subtitle"><%= t('marketing.intro') %></p></div>
+  <% if (tenantPermissions.tenantManage) { %><a class="btn btn--ghost" href="<%= b %>/settings#marketing-settings"><%= t('marketing.editInstructions') %></a><% } %>
 </div>
+<div class="marketing-layout">
+  <section class="card marketing-controls">
+    <form method="post" action="<%= b %>/ai/marketing" class="form" id="marketingForm">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <h2 class="card__title"><%= t('marketing.selectionHeading') %></h2>
+      <label class="field"><span><%= t('marketing.mode') %></span><select name="mode" id="marketingMode" aria-controls="marketingEventFields marketingRangeFields">
+        <option value="event" <%= mode === 'event' ? 'selected' : '' %>><%= t('marketing.modeEvent') %></option>
+        <option value="range" <%= mode === 'range' ? 'selected' : '' %>><%= t('marketing.modeRange') %></option>
+      </select></label>
+      <div id="marketingEventFields" data-marketing-fields="event">
+        <label class="field"><span><%= t('marketing.chooseEvent') %></span><select name="eventId" id="marketingEvent"><option value=""><%= t('marketing.chooseEvent') %></option>
+        <% eventOptions.forEach(function(ev){ const tr = ev.translations?.get ? ev.translations.get(lang) : ev.translations?.[lang]; %><option value="<%= ev._id %>" <%= String(form.eventId)===String(ev._id)?'selected':'' %>><%= tr?.title || t('public.untitled') %> · <%= tStatus(ev.status) %></option><% }); %>
+        </select></label>
+        <p class="muted sm"><%= t('marketing.eventHint') %></p>
+        <% if (selectedEvent && selectedEvent.status !== 'published') { %><p class="notice"><%= t('marketing.draftHint') %></p><% } %>
+      </div>
+      <div id="marketingRangeFields" data-marketing-fields="range">
+        <div class="form--row"><label class="field"><span><%= t('events.fromDate') %></span><input type="date" name="from" value="<%= form.from || '' %>"></label><label class="field"><span><%= t('events.toDate') %></span><input type="date" name="to" value="<%= form.to || '' %>"></label></div>
+        <label class="field"><span><%= t('events.audiences') %></span><select name="audience"><option value=""><%= t('events.anyAudience') %></option><% audiences.forEach(function(a){ %><option value="<%= a._id %>" <%= String(form.audience)===String(a._id)?'selected':'' %>><%= i18n(a.name, lang) %></option><% }); %></select></label>
+        <label class="field"><span><%= t('events.categories') %></span><select name="category"><option value=""><%= t('events.anyCategory') %></option><% categories.forEach(function(c){ %><option value="<%= c._id %>" <%= String(form.category)===String(c._id)?'selected':'' %>><%= i18n(c.name, lang) %></option><% }); %></select></label>
+      </div>
+      <hr class="section-divider"><h2 class="card__title"><%= t('marketing.channelHeading') %></h2>
+      <div class="form--row">
+        <label class="field"><span><%= t('marketing.platform') %></span><select name="platform"><% platforms.forEach(function(p){ %><option value="<%= p %>" <%= (form.platform || 'facebook')===p?'selected':'' %>><%= tPlatform(p) %></option><% }); %></select></label>
+        <label class="field"><span><%= t('settings.defaultLang') %></span><select name="language"><% (tenantSettings.supportedLanguages||[]).forEach(function(code){ %><option value="<%= code %>" <%= (form.language || lang)===code?'selected':'' %>><%= languageLabel(code) %></option><% }); %></select></label>
+      </div>
+      <label class="field"><span><%= t('marketing.keywords') %></span><textarea name="keywords" rows="2" maxlength="2000"><%= form.keywords || '' %></textarea></label>
+      <div class="card--nested">
+        <label class="check"><input type="checkbox" name="includeCalendarLink" <%= form.includeCalendarLink==='on'?'checked':'' %>> <%= t('marketing.includePublicLink') %></label>
+        <p class="muted sm"><%= t('marketing.publicLinkHelp') %></p>
+        <label class="field" data-marketing-fields="range"><span><%= t('marketing.calendarView') %></span><select name="calendarView"><% ['list','cards','agenda','month'].forEach(function(v){ %><option value="<%= v %>" <%= (form.calendarView || 'list')===v?'selected':'' %>><%= tView(v) %></option><% }); %></select></label>
+      </div>
+      <p class="muted sm"><%= t('marketing.instructionsNote') %></p>
+      <button class="btn btn--primary btn--block" type="submit" data-busy-label="<%= t('marketing.generating') %>"><span aria-hidden="true">✦</span> <%= t('marketing.generateBtn') %></button>
+      <p class="muted sm" role="status" data-busy-status></p>
+    </form>
+  </section>
+  <section class="card marketing-output" data-generated-result="<%= result ? 'true' : 'false' %>" aria-labelledby="marketingOutputTitle">
+    <div class="card__head"><h2 class="card__title" id="marketingOutputTitle" tabindex="-1"><%= t('marketing.result') %></h2><% if(result){ %><span class="pill pill--green"><%= t('marketing.ready') %></span><% } %></div>
+    <% if(error){ %><div class="flash flash--error" role="alert"><%= error %></div><% } %>
+    <% if(typeof matchedCount !== 'undefined'){ %><p class="muted sm"><%= matchedCount %> <%= t('marketing.includedEvents') %></p><% } %>
+    <% if(result){ %>
+      <label class="sr-only" for="resultArea"><%= t('marketing.result') %></label><textarea class="result-area" id="resultArea" rows="18" dir="auto"><%= result %></textarea>
+      <div class="output-actions"><button class="btn btn--secondary" type="button" data-copy-target="resultArea"><%= t('marketing.copyMessage') %></button><span class="muted sm" role="status" data-copy-status></span></div>
+      <p class="muted sm"><%= t('marketing.outputHelp') %></p>
+    <% } else { %><div class="empty-state"><div class="empty-state__icon" aria-hidden="true">✦</div><h3><%= t('marketing.emptyTitle') %></h3><p><%= t('marketing.emptyHint') %></p></div><% } %>
+    <% if(calendarLink){ %><div class="link-box"><label class="field"><span><%= t('marketing.publicLink') %></span><input type="text" id="calendarLinkField" dir="ltr" readonly value="<%= calendarLink %>"></label><button class="btn btn--ghost btn--sm" type="button" data-copy-target="calendarLinkField"><%= t('marketing.copyLink') %></button><span role="status" data-copy-status></span></div><% } %>
+  </section>
+</div>
+<script src="/js/marketing.js" defer></script>

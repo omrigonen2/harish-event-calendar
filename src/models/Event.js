@@ -1,5 +1,6 @@
 import mongoose from '../lib/db.js';
 import { EVENT_STATUS } from '../config/constants.js';
+import { isWebUrl } from '../lib/eventRegistration.js';
 
 const { Schema } = mongoose;
 
@@ -38,6 +39,11 @@ const eventSchema = new Schema(
       isFree: { type: Boolean, default: true },
       price: { type: Number, default: 0 },
       currency: { type: String, default: 'ILS' },
+    },
+
+    registration: {
+      type: { type: String, enum: ['', 'registration', 'purchase'], default: '' },
+      url: { type: String, default: '', maxlength: 2048, validate: (value) => !value || isWebUrl(value) },
     },
 
     coverMediaId: { type: Schema.Types.ObjectId, ref: 'MediaAsset', default: null },

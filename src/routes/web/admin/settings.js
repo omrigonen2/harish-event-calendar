@@ -98,6 +98,8 @@ router.post(
   asyncHandler(async (req, res) => {
     await updateTenantSettings(req.tenant._id, {
       aiDefaultPrompt: req.body.aiDefaultPrompt || '',
+      aiMarketingInstructions: String(req.body.aiMarketingInstructions || '').trim(),
+      aiMarketingFooter: String(req.body.aiMarketingFooter || '').trim(),
       aiPreferredModel: req.body.aiPreferredModel || req.tenantSettings.aiPreferredModel,
       autoTranslateOnSave: req.body.autoTranslateOnSave === 'on',
     });

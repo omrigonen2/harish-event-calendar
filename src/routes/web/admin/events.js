@@ -151,7 +151,7 @@ router.post(
       req.flash('success', translate('events.created', uiLang));
       return res.redirect(`${adminBase(req)}/events/${event._id}/edit`);
     } catch (err) {
-      req.flash('error', translate('flash.eventSaveFailed', uiLang, { message: err.message }));
+      req.flash('error', translate('flash.eventSaveFailed', uiLang, { message: err.code === 'INVALID_REGISTRATION' ? translate('events.invalidRegistration', uiLang) : err.message }));
       return res.redirect(`${adminBase(req)}/events/new`);
     }
   }),
@@ -217,7 +217,7 @@ router.post(
       }
       return res.redirect(`${adminBase(req)}/events/${event._id}/edit`);
     } catch (err) {
-      req.flash('error', translate('flash.eventSaveFailed', uiLang, { message: err.message }));
+      req.flash('error', translate('flash.eventSaveFailed', uiLang, { message: err.code === 'INVALID_REGISTRATION' ? translate('events.invalidRegistration', uiLang) : err.message }));
       return res.redirect(`${adminBase(req)}/events/${req.params.id}/edit`);
     }
   }),

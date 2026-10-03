@@ -11,6 +11,7 @@
   <title><%= title %> · <%= t('app.title') %></title>
 
   <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/ui-refresh.css">
 
   <% if (typeof tenantSettings !== 'undefined' && tenantSettings) { %>
 
@@ -31,10 +32,11 @@
 </head>
 
 <body class="app">
+  <a class="skip-link" href="#mainContent"><%= t('common.skipToContent') %></a>
 
   <header class="topbar">
 
-    <button class="topbar__menu" aria-label="<%= t('nav.menu') %>" onclick="document.body.classList.toggle('nav-open')">☰</button>
+    <button class="topbar__menu" aria-label="<%= t('nav.menu') %>" data-nav-toggle aria-controls="adminNav" aria-expanded="false">☰</button>
 
     <a class="topbar__brand" href="<%= typeof tenant !== 'undefined' && tenant ? `/admin/${tenant.slug}/dashboard` : '/platform/tenants' %>">
 
@@ -80,7 +82,7 @@
 
     <%- include('../partials/admin-nav') %>
 
-    <main class="content">
+    <main id="mainContent" tabindex="-1" class="content">
 
       <%- include('../partials/flash') %>
 
@@ -90,13 +92,14 @@
 
   </div>
 
-  <div class="nav-scrim" onclick="document.body.classList.remove('nav-open')"></div>
+  <div class="nav-scrim"></div>
 
   <script>window.__UI = <%- JSON.stringify(uiStrings || {}) %>;</script>
 
   <script src="/js/media-aspect.js" defer></script>
   <script src="/js/admin.js" defer></script>
 
+  <script src="/js/ui.js" defer></script>
 </body>
 
 </html>

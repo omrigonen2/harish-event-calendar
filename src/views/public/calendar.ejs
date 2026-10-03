@@ -1,6 +1,8 @@
 <% layout('layouts/public') -%>
 <% const base = `/c/${tenant.slug}`; %>
 
+<section class="calendar-intro"><p class="eyebrow"><%= t('public.discover') %></p><h1><%= tenant.name %></h1><% if (tenantSettings.description) { %><p><%= tenantSettings.description %></p><% } %></section>
+
 <div class="public-toolbar">
   <div class="viewswitch">
     <% views.forEach(function(v){ %>
@@ -15,20 +17,20 @@
     <% if (filters.from) { %><input type="hidden" name="from" value="<%= filters.from %>"><% } %>
     <% if (filters.to) { %><input type="hidden" name="to" value="<%= filters.to %>"><% } %>
     <% if (query.share) { %><input type="hidden" name="share" value="<%= query.share %>"><% } %>
-    <input type="search" name="q" value="<%= filters.q || '' %>" placeholder="<%= t('public.search') %>" autocomplete="off">
-    <select name="category">
+    <input type="search" name="q" aria-label="<%= t('public.search') %>" value="<%= filters.q || '' %>" placeholder="<%= t('public.search') %>" autocomplete="off">
+    <select name="category" aria-label="<%= t('events.categories') %>">
       <option value=""><%= t('public.allCategories') %></option>
       <% categories.forEach(function(c){ %><option value="<%= c._id %>" <%= String(filters.category)===String(c._id)?'selected':'' %>><%= i18n(c.name, lang) %></option><% }); %>
     </select>
-    <select name="audience">
+    <select name="audience" aria-label="<%= t('events.audiences') %>">
       <option value=""><%= t('public.allAudiences') %></option>
       <% audiences.forEach(function(a){ %><option value="<%= a._id %>" <%= String(filters.audience)===String(a._id)?'selected':'' %>><%= i18n(a.name, lang) %></option><% }); %>
     </select>
-    <select name="character">
+    <select name="character" aria-label="<%= t('events.eventCharacters') %>">
       <option value=""><%= t('public.allEventCharacters') %></option>
       <% (eventCharacters || []).forEach(function(c){ %><option value="<%= c._id %>" <%= String(filters.character)===String(c._id)?'selected':'' %>><%= i18n(c.name, lang) %></option><% }); %>
     </select>
-    <select name="price">
+    <select name="price" aria-label="<%= t('events.pricing') %>">
       <option value=""><%= t('events.anyPrice') %></option>
       <option value="free" <%= filters.price==='free'?'selected':'' %>><%= t('events.free') %></option>
       <option value="paid" <%= filters.price==='paid'?'selected':'' %>><%= t('events.paid') %></option>

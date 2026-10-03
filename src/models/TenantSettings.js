@@ -26,6 +26,8 @@ const tenantSettingsSchema = new Schema(
         'You are the official marketing assistant for this organization. Generate engaging, accurate community announcements while maintaining an official tone.',
     },
     aiPreferredModel: { type: String, default: 'gpt-4o-mini' },
+    aiMarketingInstructions: { type: String, default: '', maxlength: 6000 },
+    aiMarketingFooter: { type: String, default: '', maxlength: 2000 },
     autoTranslateOnSave: { type: Boolean, default: true },
 
     // Optional per-tenant integration overrides (super-admin only).

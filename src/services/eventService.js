@@ -11,6 +11,7 @@ import {
   applyEventTranslations,
 } from '../lib/i18n.js';
 import { resolveTenantLanguages } from '../lib/tenantLanguages.js';
+import { normalizeRegistration } from '../lib/eventRegistration.js';
 
 const SORTS = {
   newest: { createdAt: -1 },
@@ -42,7 +43,7 @@ export function buildQuery(tenantId, filters = {}, scopeUserId = null, supported
   if (filters.category) query.categoryIds = filters.category;
   if (filters.audience) query.audienceIds = filters.audience;
   if (filters.character) query.eventCharacterIds = filters.character;
-  if (filters.creator) query.createdBy = filters.creator;
+  if (filters.creator && !scopeUserId) query.createdBy = filters.creator;
   if (filters.price === 'free') query['pricing.isFree'] = true;
   if (filters.price === 'paid') query['pricing.isFree'] = false;
 
@@ -137,6 +138,7 @@ async function resolveCoverMediaId(tenantId, rawId, scopeUserId) {
 export function normalizeInput(body, supportedLanguages = LANGUAGE_CODES) {
   const allDay = body.allDay === 'on' || body.allDay === true;
   return {
+    registration: normalizeRegistration(body),
     translations: buildTranslationsMap(body.translations, supportedLanguages),
     startAt: parseDateTime(body.startDate, body.startTime, allDay),
     endAt: body.endDate ? parseDateTime(body.endDate, body.endTime, allDay) : null,

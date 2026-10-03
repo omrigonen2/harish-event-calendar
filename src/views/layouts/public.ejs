@@ -7,6 +7,7 @@
   <% const seo = (typeof tenantSettings !== 'undefined' && tenantSettings.seo) ? tenantSettings.seo : {}; %>
   <meta name="description" content="<%= seo.description || (typeof tenant !== 'undefined' ? tenant.name : '') %>">
   <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/ui-refresh.css">
   <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css" rel="stylesheet">
   <% if (typeof tenantSettings !== 'undefined' && tenantSettings) { %>
   <style>
@@ -18,6 +19,7 @@
   <% } %>
 </head>
 <body class="public">
+  <a class="skip-link" href="#mainContent"><%= t('common.skipToContent') %></a>
   <header class="public-header">
     <div class="public-header__inner">
       <a class="public-header__brand" href="/c/<%= tenant.slug %>"><%= tenant.name %></a>
@@ -29,13 +31,15 @@
       </nav>
     </div>
   </header>
-  <main class="public-main">
+  <main id="mainContent" tabindex="-1" class="public-main">
     <%- body %>
   </main>
   <footer class="public-footer">
     <p><%= t('public.poweredBy') %></p>
   </footer>
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+  <script>window.__UI = <%- JSON.stringify(uiStrings || {}) %>;</script>
   <script src="/js/public.js" defer></script>
+  <script src="/js/ui.js" defer></script>
 </body>
 </html>

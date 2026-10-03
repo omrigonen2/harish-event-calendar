@@ -1,7 +1,7 @@
 import { chatComplete, listModels } from '../lib/openai.js';
 import { getOpenAIConfig } from './settingsService.js';
 import { languageLabel, mapGet } from '../lib/i18n.js';
-import { stripHtml } from '../lib/sanitize.js';
+import { buildMarketingMessages, appendMarketingFooter } from '../lib/marketing.js';
 
 export async function availableModels(tenantId = null) {
   const config = await getOpenAIConfig(tenantId);
@@ -93,45 +93,9 @@ function parseLabel(raw, fallback) {
   }
 }
 
-export async function generateMarketing({
-  tenantPrompt,
-  events,
-  language,
-  platform,
-  audience = '',
-  categories = '',
-  keywords = '',
-  model,
-  tenantId = null,
-  calendarLink = '',
-}) {
+export async function generateMarketing({ model, tenantId = null, footer = '', ...options }) {
   const config = await getOpenAIConfig(tenantId);
-
-  const eventSummaries = events
-    .map((ev) => {
-      const tr = mapGet(ev.translations, language);
-      const title = tr?.title || ev.titleIn(language);
-      const desc = stripHtml(tr?.descriptionHtml || '').slice(0, 280);
-      const when = ev.startAt ? new Date(ev.startAt).toLocaleString() : '';
-      return `- ${title} (${when}): ${desc}`;
-    })
-    .join('\n');
-
-  const system = tenantPrompt;
-  const linkInstruction = calendarLink
-    ? `\nA filtered public calendar link is available. Include it naturally as a call-to-action when the message calls for one (e.g. "see all events", "full calendar"). Use this exact URL: ${calendarLink}`
-    : '';
-
-  const user = `Write a ${platform} marketing message in ${languageLabel(language)}.
-${audience ? `Target audience: ${audience}.` : ''}
-${categories ? `Categories: ${categories}.` : ''}
-${keywords ? `Keywords to emphasize: ${keywords}.` : ''}
-${linkInstruction}
-
-Events to promote:
-${eventSummaries || '(no matching events)'}
-
-Make it engaging and appropriate for ${platform}. Keep platform conventions (length, hashtags, emojis where suitable).`;
-
-  return chatComplete(config, { model, system, user, temperature: 0.8 });
+  const { system, user } = buildMarketingMessages(options);
+  const message = await chatComplete(config, { model, system, user, temperature: 0.8 });
+  return appendMarketingFooter(message, footer);
 }

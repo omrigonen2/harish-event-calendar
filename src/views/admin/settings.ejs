@@ -1,6 +1,6 @@
 <% layout('layouts/admin') -%>
 <% const b = `/admin/${tenant.slug}`; const supported = tenantSettings.supportedLanguages || []; %>
-<div class="page-head"><h1><%= t('settings.title') %></h1></div>
+<div class="page-head"><div><h1><%= t('settings.title') %></h1><p class="page-subtitle"><%= t('settings.intro') %></p></div></div>
 
 <% if (newToken) { %>
 <div class="card card--highlight">
@@ -50,7 +50,7 @@
     </form>
   </div>
 
-  <div class="card">
+  <div class="card" id="marketing-settings">
     <h2 class="card__title"><%= t('settings.ai') %></h2>
     <p class="muted sm"><%= t('settings.aiPlatformNote') %></p>
     <form method="post" action="<%= b %>/settings/ai" class="form">
@@ -59,6 +59,14 @@
       <p class="muted sm"><%= t('events.autoTranslateHelp') %></p>
       <label class="field"><span><%= t('settings.marketingPrompt') %></span>
         <textarea name="aiDefaultPrompt" rows="4"><%= tenantSettings.aiDefaultPrompt %></textarea></label>
+      <label class="field"><span><%= t('settings.marketingInstructions') %></span>
+        <textarea name="aiMarketingInstructions" rows="4" maxlength="6000" placeholder="<%= t('settings.marketingInstructionsPlaceholder') %>"><%= tenantSettings.aiMarketingInstructions || '' %></textarea>
+        <small class="muted"><%= t('settings.marketingInstructionsHelp') %></small>
+      </label>
+      <label class="field"><span><%= t('settings.marketingFooter') %></span>
+        <textarea name="aiMarketingFooter" rows="3" maxlength="2000" dir="auto" placeholder="<%= t('settings.marketingFooterPlaceholder') %>"><%= tenantSettings.aiMarketingFooter || '' %></textarea>
+        <small class="muted"><%= t('settings.marketingFooterHelp') %></small>
+      </label>
       <label class="field"><span><%= t('settings.preferredModel') %></span>
         <% if (modelError) { %>
           <input type="text" name="aiPreferredModel" value="<%= tenantSettings.aiPreferredModel %>">

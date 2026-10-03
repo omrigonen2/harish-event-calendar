@@ -1,7 +1,9 @@
 <% layout('layouts/admin') -%>
 <div class="page-head">
-  <h1><%= t('dashboard.title') %></h1>
+  <div><h1><%= t('dashboard.title') %></h1><p class="page-subtitle"><%= t('events.listIntro') %></p></div>
+  <% if (tenantPermissions.tenantManage || tenantPermissions.eventsWrite) { %>
   <a class="btn btn--primary" href="/admin/<%= tenant.slug %>/events/new">+ <%= t('dashboard.newEvent') %></a>
+  <% } %>
 </div>
 
 <div class="stat-grid">

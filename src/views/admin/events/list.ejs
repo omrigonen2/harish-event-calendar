@@ -2,9 +2,10 @@
 <% const b = `/admin/${tenant.slug}`; const lang = tenantSettings.defaultLanguage;
    const perms = (typeof tenantPermissions !== 'undefined' && tenantPermissions) ? tenantPermissions : {};
    const canWrite = perms.tenantManage === true || perms.eventsWrite === true;
-   const canPublish = perms.tenantManage === true || perms.eventsPublish === true; %>
+   const canPublish = perms.tenantManage === true || perms.eventsPublish === true;
+   const canMarket = perms.tenantManage === true || perms.aiMarketing === true; %>
 <div class="page-head">
-  <h1><%= t('events.title') %></h1>
+  <div><h1><%= t('events.title') %></h1><p class="page-subtitle"><%= t('events.listIntro') %></p></div>
   <div class="page-head__actions">
     <% const supportedLangs = tenantSettings.supportedLanguages || []; %>
     <% if (canWrite && supportedLangs.length > 1) { %>
@@ -71,28 +72,31 @@
 </form>
 
 <div class="card">
-  <table class="table">
+  <table class="table table--events">
     <thead><tr><th><%= t('table.title') %></th><th><%= t('table.status') %></th><th><%= t('table.start') %></th><th><%= t('table.languages') %></th><th><%= t('table.creator') %></th><th></th></tr></thead>
     <tbody>
       <% result.items.forEach(function(ev){
            const supported = tenantSettings.supportedLanguages || [];
            const missing = eventService.missingLanguages(ev, supported); %>
       <tr>
-        <td>
-          <a href="<%= b %>/events/<%= ev._id %>/edit">
+        <td data-label="<%= t('table.title') %>">
+          <% if (canWrite) { %><a href="<%= b %>/events/<%= ev._id %>/edit"><% } else { %><span><% } %>
             <% const tr = ev.translations && (ev.translations[lang] || Object.values(ev.translations)[0]); %>
             <%= (tr && tr.title) ? tr.title : t('public.untitled') %>
-          </a>
+          <% if (canWrite) { %></a><% } else { %></span><% } %>
         </td>
-        <td><span class="pill pill--<%= ev.status==='published'?'green':(ev.status==='draft'?'amber':'gray') %>"><%= tStatus(ev.status) %></span></td>
-        <td class="muted nowrap"><%= formatDate(ev.startAt, { withTime: true }) %></td>
-        <td>
+        <td data-label="<%= t('table.status') %>"><span class="pill pill--<%= ev.status==='published'?'green':(ev.status==='draft'?'amber':'gray') %>"><%= tStatus(ev.status) %></span></td>
+        <td data-label="<%= t('table.start') %>" class="muted"><%= formatDate(ev.startAt, { withTime: true }) %></td>
+        <td data-label="<%= t('table.languages') %>">
           <% supported.forEach(function(code){ %>
             <span class="lang-chip <%= missing.includes(code) ? 'lang-chip--missing' : '' %>"><%= code %></span>
           <% }); %>
         </td>
-        <td class="muted sm"><%= ev.createdBy ? ev.createdBy.email : '' %></td>
-        <td class="row-actions nowrap">
+        <td data-label="<%= t('table.creator') %>" class="muted sm"><%= ev.createdBy ? ev.createdBy.email : '' %></td>
+        <td class="row-actions">
+          <% if (canMarket) { %>
+          <a class="btn btn--sm btn--secondary" href="<%= b %>/ai/marketing?eventId=<%= ev._id %>"><%= t('marketing.forEvent') %></a>
+          <% } %>
           <% if (canWrite) { %>
           <a class="btn btn--sm" href="<%= b %>/events/<%= ev._id %>/edit"><%= t('common.edit') %></a>
           <% } %>

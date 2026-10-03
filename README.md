@@ -2,6 +2,14 @@
 
 A multi-tenant, AI-powered events calendar SaaS. Built as a single Node.js/Express process that renders EJS views for both the admin and public interfaces, stores data in MongoDB, and keeps all third-party integrations (S3-compatible storage, OpenAI, Resend email) in encrypted **Platform Settings**.
 
+## Project context
+
+- [GitHub repository](https://github.com/omrigonen2/harish-event-calendar)
+- [Project map](docs/project-map.md) — architecture, code navigation, deployment, validation, and known gaps
+- [Codex project instructions](AGENTS.md) — working conventions and durable product decisions
+- [Registration, marketing, and UI update](docs/marketing-and-ui.md) — features and verification
+- [Cursor handoff](docs/cursor-handoff.md) — recovered decisions and archived implementation plans
+
 ## Stack
 
 - Node.js + Express (monolith, server-rendered EJS)
@@ -15,6 +23,8 @@ A multi-tenant, AI-powered events calendar SaaS. Built as a single Node.js/Expre
 - Platform super admin manages tenants and the platform-wide integrations.
 - Each tenant is fully isolated by `tenantId` and configures its own branding, languages, categories, audiences, users, AI prompt, and preferred model.
 - Roles: `super_admin` (platform), `manager` and `editor` (per tenant).
+- Tenant memberships carry separate write, publish, own/all-record scope, AI marketing, and manager permissions. Legacy roles provide defaults when flags are absent.
+- Integrations use platform defaults; super admins can configure independent S3, OpenAI, and Resend overrides per tenant.
 
 ```
 src/
@@ -96,6 +106,10 @@ Create a token in tenant **Settings → API tokens**, then:
 ```bash
 curl -H "Authorization: Bearer <token>" http://localhost:3000/api/v1/events
 ```
+
+## Verification
+
+Run `npm test` for the Node test suite. It uses isolated database/AI fixtures and does not connect to production resources. There is no configured lint command or CI workflow.
 
 ## Deployment (Render)
 

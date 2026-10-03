@@ -1,6 +1,6 @@
 <% layout('layouts/public') -%>
 <article class="event-detail">
-  <a class="event-detail__back" href="<%= calendarBackUrl %>">← <%= t('public.backToCalendar') %></a>
+  <a class="event-detail__back" href="<%= calendarBackUrl %>"><span aria-hidden="true"><%= dir === 'rtl' ? '→' : '←' %></span> <%= t('public.backToCalendar') %></a>
 
   <% if (coverUrl) { %>
     <div class="event-detail__cover"><img src="<%= coverUrl %>" alt="<%= eventTitle %>"></div>
@@ -41,7 +41,11 @@
   </div>
 
   <div class="event-detail__actions">
-    <a class="btn btn--primary" href="<%= icsUrl %>"><%= t('public.addToCalendar') %></a>
-    <button class="btn btn--ghost" type="button" onclick="navigator.share ? navigator.share({title: document.title, url: location.href}) : navigator.clipboard.writeText(location.href)"><%= t('public.share') %></button>
+    <% if (event.registration?.url && ['purchase', 'registration'].includes(event.registration.type)) { %>
+    <a class="btn btn--primary event-registration" href="<%= event.registration.url %>" target="_blank" rel="noopener noreferrer"><%= t(event.registration.type === 'purchase' ? 'public.purchase' : 'public.register') %> <span aria-hidden="true">↗</span></a>
+    <% } %>
+    <a class="btn <%= event.registration?.url ? 'btn--ghost' : 'btn--primary' %>" href="<%= icsUrl %>"><%= t('public.addToCalendar') %></a>
+    <button class="btn btn--ghost" type="button" data-share-page><%= t('public.share') %></button>
   </div>
+  <% if (event.registration?.url) { %><p class="muted sm"><%= t('public.externalRegistration') %></p><% } %>
 </article>
