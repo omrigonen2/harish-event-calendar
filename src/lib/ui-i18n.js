@@ -1,6 +1,17 @@
 import { DEFAULT_LANGUAGE } from '../config/constants.js';
 
 const en = {
+  'platform.sendgrid': 'Email (SendGrid)',
+  'platform.emailProvider': 'Email provider',
+  'platform.emailProviderHelp': 'Save the provider credentials, then select which provider sends invitations, password resets, and notifications. Test buttons use the saved settings for their named provider.',
+  'platform.inheritEmail': 'Platform default ({provider})',
+  'platform.sendgridVerifyNote': 'Use a SendGrid API key with Mail Send permission and a verified sender address or domain.',
+  'platform.notConfiguredSendgrid': 'Platform SendGrid is not configured.',
+  'platform.useTenantSendgrid': 'Use tenant SendGrid credentials',
+  'platform.clearSendgridConfirm': 'Clear this tenant’s SendGrid credentials and use the platform defaults?',
+  'users.passwordHint': 'At least 8 characters. Share the password with the user yourself.',
+  'users.invalidDirect': 'Enter a valid email and a password of at least 8 characters (up to 72 bytes).',
+  'users.existsDirect': 'This email already has an account. Use an invitation to add an existing account; its password will remain unchanged.',
   'marketing.pageTitle': 'Create marketing content',
   'marketing.includedEvents': 'events in this message',
   'marketing.publicLink': 'Public link',
@@ -499,6 +510,17 @@ const en = {
 };
 
 const he = {
+  'platform.sendgrid': 'דוא״ל (SendGrid)',
+  'platform.emailProvider': 'ספק הדיוור',
+  'platform.emailProviderHelp': 'שמרו את פרטי החיבור ובחרו ספק לשליחת הזמנות, איפוסי סיסמה והתראות. כפתורי הבדיקה משתמשים בהגדרות השמורות של הספק המצוין.',
+  'platform.inheritEmail': 'ברירת המחדל של הפלטפורמה ({provider})',
+  'platform.sendgridVerifyNote': 'יש להשתמש במפתח SendGrid עם הרשאת Mail Send ובכתובת שולח או דומיין מאומתים.',
+  'platform.notConfiguredSendgrid': 'חיבור SendGrid של הפלטפורמה עדיין לא הוגדר.',
+  'platform.useTenantSendgrid': 'שימוש בפרטי SendGrid ייעודיים ללוח',
+  'platform.clearSendgridConfirm': 'לנקות את פרטי SendGrid של הלוח ולהשתמש בברירות המחדל של הפלטפורמה?',
+  'users.passwordHint': 'לפחות 8 תווים. יש להעביר את הסיסמה למשתמש באופן עצמאי.',
+  'users.invalidDirect': 'יש להזין דוא״ל תקין וסיסמה באורך 8 תווים לפחות (עד 72 בתים).',
+  'users.existsDirect': 'לכתובת הזו כבר יש חשבון. אפשר לצרף חשבון קיים באמצעות הזמנה; הסיסמה שלו לא תשתנה.',
   'marketing.pageTitle': 'יצירת תוכן שיווקי',
   'marketing.includedEvents': 'אירועים בהודעה',
   'marketing.publicLink': 'קישור ציבורי',

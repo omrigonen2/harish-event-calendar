@@ -11,6 +11,32 @@
 <div class="page-head"><h1><%= t('users.title') %></h1></div>
 
 <div class="card">
+  <h2 class="card__title"><%= t('platform.addUser') %></h2>
+  <p class="muted sm"><%= t('platform.addUserHint') %></p>
+  <form method="post" action="<%= b %>/users/create" class="form perm-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="form--row">
+      <label class="field"><span><%= t('users.email') %></span><input type="email" name="email" required></label>
+      <label class="field"><span><%= t('users.name') %></span><input type="text" name="name"></label>
+      <label class="field"><span><%= t('platform.password') %></span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+    </div>
+    <p class="muted sm"><%= t('users.passwordHint') %></p>
+    <div class="field"><span><%= t('users.permissions') %></span>
+      <div class="checks perm-group">
+        <% PERMS.forEach(function(p){ %>
+          <label class="check perm-check perm-check--<%= p %>">
+            <input type="checkbox" name="<%= p %>" <%= p==='eventsWrite' ? 'checked' : '' %> data-perm="<%= p %>">
+            <%= t('users.perm.' + p) %>
+          </label>
+        <% }); %>
+      </div>
+      <p class="muted sm"><%= t('users.perm.managerHint') %></p>
+    </div>
+    <button class="btn btn--primary" type="submit"><%= t('platform.addUserBtn') %></button>
+  </form>
+</div>
+
+<div class="card">
   <h2 class="card__title"><%= t('users.invite') %></h2>
   <form method="post" action="<%= b %>/users/invite" class="form perm-form">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">

@@ -68,33 +68,22 @@ export async function inviteUser(tenantId, { email, name, permissions }) {
   return { user, inviteToken: token };
 }
 
-// Directly add a user with a password (super admin flow, no invite email).
+// Create a new global account and its tenant membership, without an email.
+// Existing global identities must use invitations; never overwrite their login.
 export async function addUserDirect(tenantId, { email, name, password, permissions }) {
-  const normalized = String(email).toLowerCase().trim();
+  const normalized = typeof email === 'string' ? email.toLowerCase().trim() : '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)
+    || typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
+    throw Object.assign(new Error('Invalid account details'), { code: 'INVALID_USER' });
+  }
   const perms = normalizePermissions(permissions);
   const role = roleForPermissions(perms);
-  const passwordHash = await hashPassword(password);
-  let user = await User.findOne({ email: normalized });
-
-  if (user) {
-    const existing = user.membershipFor(tenantId);
-    if (existing) {
-      existing.role = role;
-      existing.permissions = perms;
-      existing.active = true;
-    } else {
-      user.tenantMemberships.push({ tenantId, role, permissions: perms, active: true });
-    }
-    user.name = name || user.name;
-    user.passwordHash = passwordHash;
-    user.active = true;
-    user.inviteToken = null;
-    user.inviteExpiresAt = null;
-    await user.save();
-    return user;
+  const existing = await User.findOne({ email: normalized });
+  if (existing) {
+    throw Object.assign(new Error('An account already exists for this email'), { code: 'USER_EXISTS' });
   }
-
-  user = await User.create({
+  const passwordHash = await hashPassword(password);
+  const user = await User.create({
     email: normalized,
     name: name || '',
     passwordHash,
@@ -136,8 +125,8 @@ export async function issueResetToken(email) {
   return { user, token };
 }
 
-export async function issueResetTokenForUser(userId) {
-  const user = await User.findById(userId);
+export async function issueResetTokenForUser(tenantId, userId) {
+  const user = await User.findOne({ _id: userId, 'tenantMemberships.tenantId': tenantId });
   if (!user) return null;
   const { token, expiresAt } = createResetToken();
   user.resetToken = token;

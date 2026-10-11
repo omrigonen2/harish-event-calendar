@@ -39,7 +39,7 @@ flowchart TD
   Public --> Services
   Services --> Models[Mongoose models / MongoDB]
   Services --> Settings[settingsService: platform defaults and tenant overrides]
-  Settings --> Integrations[S3 / OpenAI / Resend]
+  Settings --> Integrations[S3 / OpenAI / Resend / SendGrid]
 ```
 
 Order matters: health, short shares, and the API mount before the web session and
@@ -64,7 +64,7 @@ installed, but CSP and COEP are currently disabled in `src/app.js`.
 | Content / interface languages | `src/lib/i18n.js`, `tenantLanguages.js`, `ui-i18n.js` | `src/config/constants.js`, `src/lib/helpers.js`, layouts |
 | Users | `src/routes/web/admin/users.js`, `src/services/userService.js` | Platform tenant-user page, `src/models/User.js` |
 | Dashboard | `src/routes/web/admin/dashboard.js`, `src/services/dashboardService.js` | `src/views/admin/dashboard.ejs` |
-| Audit and notifications | `auditService.js`, `notificationService.js`, `emailService.js` | Admin audit/notifications routes and views, `src/lib/resend.js` |
+| Audit and notifications | `auditService.js`, `notificationService.js`, `emailService.js` | Admin audit/notifications routes and views, `src/lib/emailTemplates.js`, `resend.js`, `sendgrid.js` |
 | REST API | `src/routes/api/v1/index.js` and resource routers | `src/middleware/apiAuth.js`, `src/services/apiTokenService.js` |
 | Branding and shared styling | `src/config/harishBrand.js`, `public/css/app.css` | Tenant colors/SEO in settings; `src/views/layouts` |
 
@@ -74,7 +74,7 @@ Unqualified service filenames in the table are under `src/services/`.
 
 | Model | Responsibility / relationships |
 | --- | --- |
-| PlatformSettings | Singleton; encrypted S3/OpenAI/Resend defaults and event-cover AI settings |
+| PlatformSettings | Singleton; encrypted S3/OpenAI/Resend/SendGrid defaults and event-cover AI settings |
 | Tenant | Slug, name, active/suspended status, domain field |
 | TenantSettings | One per tenant; branding, SEO, languages, timezone, AI prompt/model, optional encrypted integration overrides |
 | User | Global login identity; active tenant memberships, legacy roles and five permission flags, invite/reset tokens |
@@ -96,6 +96,11 @@ supported languages rather than the text indexes proposed in the old plan.
 The October update adds optional registration/purchase links, single-event marketing,
 tenant marketing instructions and a fixed footer, plus the shared UI refresh.
 See [feature and verification notes](marketing-and-ui.md).
+
+Email now supports an explicit Resend/SendGrid provider with encrypted platform
+credentials and super-admin-controlled tenant overrides. Tenant managers can
+create new active accounts without invitation. Existing identities keep their
+credentials and use the invitation flow. See [email and user notes](email-and-users.md).
 
 - `/`: login redirect or appropriate platform/tenant dashboard.
 - Auth: `/login`, `/logout`, password invitation/reset pages in the auth router.

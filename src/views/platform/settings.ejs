@@ -6,6 +6,21 @@
   <p class="muted sm"><%= t('platform.secretsHelp') %></p>
 </div>
 
+<div class="card">
+  <h2 class="card__title"><%= t('platform.emailProvider') %></h2>
+  <p class="muted sm"><%= t('platform.emailProviderHelp') %></p>
+  <form method="post" action="/platform/settings/email" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="field"><span><%= t('platform.emailProvider') %></span>
+      <select name="provider">
+        <option value="resend" <%= platformSettings.emailProvider === 'resend' ? 'selected' : '' %>>Resend</option>
+        <option value="sendgrid" <%= platformSettings.emailProvider === 'sendgrid' ? 'selected' : '' %>>SendGrid</option>
+      </select>
+    </label>
+    <button class="btn btn--primary" type="submit"><%= t('common.save') %></button>
+  </form>
+</div>
+
 <div class="grid grid--2">
   <div class="card">
     <h2 class="card__title"><%= t('platform.storage') %>
@@ -83,6 +98,29 @@
       <button class="btn btn--ghost btn--sm" type="submit"><%= t('platform.testEmail') %></button>
     </form>
     <p class="muted sm"><%= t('platform.resendVerifyNote') %></p>
+  </div>
+
+  <div class="card">
+    <h2 class="card__title"><%= t('platform.sendgrid') %>
+      <span class="pill pill--<%= platformSettings.sendgrid.hasApiKey ? 'green' : 'gray' %>"><%= platformSettings.sendgrid.hasApiKey ? t('platform.configured') : t('platform.notSet') %></span>
+    </h2>
+    <form method="post" action="/platform/settings/sendgrid" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="field"><span><%= t('platform.apiKey') %> <%= platformSettings.sendgrid.hasApiKey ? t('platform.secretSet') : '' %></span>
+        <input type="password" name="apiKey" placeholder="<%= platformSettings.sendgrid.hasApiKey ? '••••••••' : 'SG...' %>" autocomplete="off"></label>
+      <label class="field"><span><%= t('platform.fromEmail') %></span>
+        <input type="email" name="fromEmail" value="<%= platformSettings.sendgrid.fromEmail %>" placeholder="events@yourdomain.com"></label>
+      <label class="field"><span><%= t('platform.fromName') %></span>
+        <input type="text" name="fromName" value="<%= platformSettings.sendgrid.fromName %>" placeholder="<%= t('app.title') %>"></label>
+      <div class="form__actions">
+        <button class="btn btn--primary" type="submit"><%= t('common.save') %></button>
+      </div>
+    </form>
+    <form method="post" action="/platform/settings/test/sendgrid" class="inline">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn--ghost btn--sm" type="submit"><%= t('platform.testEmail') %></button>
+    </form>
+    <p class="muted sm"><%= t('platform.sendgridVerifyNote') %></p>
   </div>
 
   <div class="card card--wide">

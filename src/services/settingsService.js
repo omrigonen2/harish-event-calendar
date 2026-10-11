@@ -45,15 +45,6 @@ async function getPlatformOpenAIConfig() {
   };
 }
 
-async function getPlatformResendConfig() {
-  const doc = await getRawSettings();
-  return {
-    apiKey: decrypt(doc.resend.apiKey),
-    fromEmail: doc.resend.fromEmail,
-    fromName: doc.resend.fromName,
-  };
-}
-
 /** Resolved S3 config: platform default, optionally overridden per tenant. */
 export async function getS3Config(tenantId = null) {
   const platform = await getPlatformS3Config();
@@ -81,13 +72,23 @@ export async function getOpenAIConfig(tenantId = null) {
 
 /** Resolved Resend config: platform default, optionally overridden per tenant. */
 export async function getResendConfig(tenantId = null) {
-  const platform = await getPlatformResendConfig();
+  const { provider, ...config } = await getEmailConfig(tenantId, 'resend');
+  return config;
+}
+
+/** Active email provider; credentials only fall back within the same provider. */
+export async function getEmailConfig(tenantId = null, testProvider = null) {
+  const doc = await getRawSettings();
   const tenant = await getTenantIntegrations(tenantId);
-  if (!tenant?.resend?.override) return platform;
+  const provider = testProvider || tenant?.emailProvider || doc.emailProvider || 'resend';
+  if (!['resend', 'sendgrid'].includes(provider)) throw new Error('Invalid email provider');
+  const platform = doc[provider] || {};
+  const override = tenant?.[provider]?.override ? tenant[provider] : {};
   return {
-    apiKey: pickSecret(tenant.resend.apiKey, platform.apiKey),
-    fromEmail: pickOrFallback(tenant.resend.fromEmail, platform.fromEmail),
-    fromName: pickOrFallback(tenant.resend.fromName, platform.fromName),
+    provider,
+    apiKey: pickSecret(override.apiKey, decrypt(platform.apiKey)),
+    fromEmail: pickOrFallback(override.fromEmail, platform.fromEmail),
+    fromName: pickOrFallback(override.fromName, platform.fromName),
   };
 }
 
@@ -101,6 +102,12 @@ export async function getMaskedSettings() {
   const has = (v) => Boolean(v);
   const media = resolveEventCoverSettings(doc.media || {});
   return {
+    emailProvider: doc.emailProvider || 'resend',
+    sendgrid: {
+      hasApiKey: has(doc.sendgrid?.apiKey),
+      fromEmail: doc.sendgrid?.fromEmail || '',
+      fromName: doc.sendgrid?.fromName || '',
+    },
     s3: {
       endpoint: doc.s3.endpoint,
       region: doc.s3.region,
@@ -133,6 +140,13 @@ export async function getMaskedTenantIntegrations(tenantId) {
   const has = (v) => Boolean(v);
 
   return {
+    emailProvider: integrations.emailProvider || '',
+    sendgrid: {
+      override: Boolean(integrations.sendgrid?.override),
+      hasApiKey: has(integrations.sendgrid?.apiKey),
+      fromEmail: integrations.sendgrid?.fromEmail || '',
+      fromName: integrations.sendgrid?.fromName || '',
+    },
     s3: {
       override: Boolean(integrations.s3?.override),
       endpoint: integrations.s3?.endpoint || '',
@@ -171,10 +185,13 @@ export async function updateSettings(section, values) {
   } else if (section === 'openai') {
     if (values.apiKey) doc.openai.apiKey = encrypt(values.apiKey);
     if (values.defaultModel !== undefined) doc.openai.defaultModel = values.defaultModel;
-  } else if (section === 'resend') {
-    doc.resend.fromEmail = values.fromEmail ?? doc.resend.fromEmail;
-    doc.resend.fromName = values.fromName ?? doc.resend.fromName;
-    if (values.apiKey) doc.resend.apiKey = encrypt(values.apiKey);
+  } else if (section === 'email') {
+    if (!['resend', 'sendgrid'].includes(values.provider)) throw new Error('Invalid email provider');
+    doc.emailProvider = values.provider;
+  } else if (section === 'resend' || section === 'sendgrid') {
+    doc[section].fromEmail = values.fromEmail ?? doc[section].fromEmail;
+    doc[section].fromName = values.fromName ?? doc[section].fromName;
+    if (typeof values.apiKey === 'string' && values.apiKey.trim()) doc[section].apiKey = encrypt(values.apiKey.trim());
   } else if (section === 'media') {
     if (values.eventCoverAspectPrompt !== undefined) {
       doc.media.eventCoverAspectPrompt = values.eventCoverAspectPrompt;
@@ -221,12 +238,15 @@ export async function updateTenantIntegrations(tenantId, section, values) {
     if (override && values.apiKey) {
       settings.integrations.openai.apiKey = encrypt(values.apiKey);
     }
-  } else if (section === 'resend') {
-    settings.integrations.resend.override = override;
+  } else if (section === 'email') {
+    if (!['', 'resend', 'sendgrid'].includes(values.provider)) throw new Error('Invalid email provider');
+    settings.integrations.emailProvider = values.provider;
+  } else if (section === 'resend' || section === 'sendgrid') {
+    settings.integrations[section].override = override;
     if (override) {
-      settings.integrations.resend.fromEmail = values.fromEmail ?? settings.integrations.resend.fromEmail;
-      settings.integrations.resend.fromName = values.fromName ?? settings.integrations.resend.fromName;
-      if (values.apiKey) settings.integrations.resend.apiKey = encrypt(values.apiKey);
+      settings.integrations[section].fromEmail = values.fromEmail ?? settings.integrations[section].fromEmail;
+      settings.integrations[section].fromName = values.fromName ?? settings.integrations[section].fromName;
+      if (typeof values.apiKey === 'string' && values.apiKey.trim()) settings.integrations[section].apiKey = encrypt(values.apiKey.trim());
     }
   }
 
@@ -248,11 +268,13 @@ export async function clearTenantIntegrationOverride(tenantId, section) {
   } else if (section === 'openai') {
     settings.integrations.openai.override = false;
     settings.integrations.openai.apiKey = '';
-  } else if (section === 'resend') {
-    settings.integrations.resend.override = false;
-    settings.integrations.resend.apiKey = '';
-    settings.integrations.resend.fromEmail = '';
-    settings.integrations.resend.fromName = '';
+  } else if (section === 'email') {
+    settings.integrations.emailProvider = '';
+  } else if (section === 'resend' || section === 'sendgrid') {
+    settings.integrations[section].override = false;
+    settings.integrations[section].apiKey = '';
+    settings.integrations[section].fromEmail = '';
+    settings.integrations[section].fromName = '';
   }
 
   await settings.save();

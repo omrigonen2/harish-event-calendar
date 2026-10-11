@@ -33,6 +33,13 @@ const tenantSettingsSchema = new Schema(
     // Optional per-tenant integration overrides (super-admin only).
     // When override is false, platform defaults from Platform Settings are used.
     integrations: {
+      emailProvider: { type: String, enum: ['', 'resend', 'sendgrid'], default: '' },
+      sendgrid: {
+        override: { type: Boolean, default: false },
+        apiKey: { type: String, default: '' }, // encrypted
+        fromEmail: { type: String, default: '' },
+        fromName: { type: String, default: '' },
+      },
       s3: {
         override: { type: Boolean, default: false },
         endpoint: { type: String, default: '' },

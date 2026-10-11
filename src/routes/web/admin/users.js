@@ -4,6 +4,7 @@ import { requireManager } from '../../../middleware/requireRole.js';
 import {
   listTenantUsers,
   inviteUser,
+  addUserDirect,
   setMembershipPermissions,
   setMembershipActive,
   issueResetTokenForUser,
@@ -44,6 +45,36 @@ router.get(
   asyncHandler(async (req, res) => {
     const users = await listTenantUsers(req.tenant._id);
     res.render('admin/users', { title: 'Users', activeNav: 'users', users, tenantId: req.tenant._id });
+  }),
+);
+
+router.post(
+  '/create',
+  asyncHandler(async (req, res) => {
+    const permissions = permissionsFromBody(req.body);
+    let user;
+    try {
+      user = await addUserDirect(req.tenant._id, {
+        email: req.body.email,
+        name: req.body.name,
+        password: req.body.password,
+        permissions,
+      });
+    } catch (err) {
+      if (!['USER_EXISTS', 'INVALID_USER', 11000].includes(err.code)) throw err;
+      req.flash('error', translate(err.code === 'INVALID_USER' ? 'users.invalidDirect' : 'users.existsDirect', lang(req)));
+      return res.redirect(`${base(req)}/users`);
+    }
+    await audit({
+      tenantId: req.tenant._id,
+      actor: req.user,
+      action: AUDIT_ACTIONS.USER_CREATED,
+      entityType: 'user',
+      entityId: user._id,
+      metadata: { email: user.email, permissions },
+    });
+    req.flash('success', translate('flash.userAdded', lang(req), { email: user.email }));
+    res.redirect(`${base(req)}/users`);
   }),
 );
 
@@ -129,7 +160,7 @@ router.post(
 router.post(
   '/:userId/reset',
   asyncHandler(async (req, res) => {
-    const result = await issueResetTokenForUser(req.params.userId);
+    const result = await issueResetTokenForUser(req.tenant._id, req.params.userId);
     if (result) {
       const resetUrl = `${env.appBaseUrl}/reset/${result.token}`;
       try {

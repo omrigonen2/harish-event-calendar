@@ -9,6 +9,22 @@
   </p>
 </div>
 
+<div class="card">
+  <h2 class="card__title"><%= t('platform.emailProvider') %></h2>
+  <p class="muted sm"><%= t('platform.emailProviderHelp') %></p>
+  <form method="post" action="/platform/tenants/<%= tenant._id %>/integrations/email" class="form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="field"><span><%= t('platform.emailProvider') %></span>
+      <select name="provider">
+        <option value="" <%= !ti.emailProvider ? 'selected' : '' %>><%= t('platform.inheritEmail', { provider: ps.emailProvider === 'sendgrid' ? 'SendGrid' : 'Resend' }) %></option>
+        <option value="resend" <%= ti.emailProvider === 'resend' ? 'selected' : '' %>>Resend</option>
+        <option value="sendgrid" <%= ti.emailProvider === 'sendgrid' ? 'selected' : '' %>>SendGrid</option>
+      </select>
+    </label>
+    <button class="btn btn--primary" type="submit"><%= t('common.save') %></button>
+  </form>
+</div>
+
 <div class="grid grid--2">
   <div class="card">
     <h2 class="card__title"><%= t('platform.storage') %>
@@ -105,6 +121,41 @@
       </form>
       <% if (ti.resend.override) { %>
       <form method="post" action="/platform/tenants/<%= tenant._id %>/integrations/resend/clear" class="inline" onsubmit="return confirm('<%= t('platform.clearResendConfirm') %>')">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn--ghost btn--sm" type="submit"><%= t('platform.clearOverride') %></button>
+      </form>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card__title"><%= t('platform.sendgrid') %>
+      <span class="pill pill--<%= ti.sendgrid.override ? 'amber' : 'gray' %>"><%= ti.sendgrid.override ? t('platform.overrideActive') : t('platform.platformDefault') %></span>
+    </h2>
+    <% if (!ps.sendgrid.hasApiKey && !ti.sendgrid.hasApiKey) { %>
+      <p class="muted sm"><%= t('platform.notConfiguredSendgrid') %> <a href="/platform/settings"><%= t('platform.integrations') %></a></p>
+    <% } %>
+    <form method="post" action="/platform/tenants/<%= tenant._id %>/integrations/sendgrid" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="check"><input type="checkbox" name="override" <%= ti.sendgrid.override ? 'checked' : '' %>> <%= t('platform.useTenantSendgrid') %></label>
+      <label class="field"><span><%= t('platform.apiKey') %> <%= ti.sendgrid.hasApiKey ? t('platform.overrideSet') : '' %></span>
+        <input type="password" name="apiKey" placeholder="<%= ti.sendgrid.hasApiKey ? '••••••••' : 'SG...' %>" autocomplete="off"></label>
+      <label class="field"><span><%= t('platform.fromEmail') %></span>
+        <input type="email" name="fromEmail" value="<%= ti.sendgrid.fromEmail %>" placeholder="<%= ps.sendgrid.fromEmail || 'events@yourdomain.com' %>"></label>
+      <label class="field"><span><%= t('platform.fromName') %></span>
+        <input type="text" name="fromName" value="<%= ti.sendgrid.fromName %>" placeholder="<%= ps.sendgrid.fromName || tenant.name %>"></label>
+      <div class="form__actions">
+        <button class="btn btn--primary" type="submit"><%= t('common.save') %></button>
+      </div>
+    </form>
+    <p class="muted sm"><%= t('platform.sendgridVerifyNote') %></p>
+    <div class="form__actions">
+      <form method="post" action="/platform/tenants/<%= tenant._id %>/integrations/test/sendgrid" class="inline">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn--ghost btn--sm" type="submit"><%= t('platform.testEmail') %></button>
+      </form>
+      <% if (ti.sendgrid.override) { %>
+      <form method="post" action="/platform/tenants/<%= tenant._id %>/integrations/sendgrid/clear" class="inline" onsubmit="return confirm('<%= t('platform.clearSendgridConfirm') %>')">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button class="btn btn--ghost btn--sm" type="submit"><%= t('platform.clearOverride') %></button>
       </form>

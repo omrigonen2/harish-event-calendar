@@ -1,11 +1,22 @@
-import { sendEmail, templates } from '../lib/resend.js';
-import { getResendConfig } from './settingsService.js';
+import { sendEmail as sendResend } from '../lib/resend.js';
+import { sendEmail as sendSendGrid } from '../lib/sendgrid.js';
+import { templates } from '../lib/emailTemplates.js';
+import { getEmailConfig } from './settingsService.js';
 
 export { templates };
 
 export async function send({ to, subject, html, text, tenantId = null }) {
-  const config = await getResendConfig(tenantId);
-  return sendEmail(config, { to, subject, html, text });
+  const config = await getEmailConfig(tenantId);
+  return deliver(config, { to, subject, html, text });
+}
+
+function deliver(config, message) {
+  return config.provider === 'sendgrid' ? sendSendGrid(config, message) : sendResend(config, message);
+}
+
+export async function sendTestEmail(to, provider, tenantId = null) {
+  const config = await getEmailConfig(tenantId, provider);
+  return deliver(config, { to, ...templates.test(provider === 'sendgrid' ? 'SendGrid' : 'Resend') });
 }
 
 export async function sendTemplate(to, template, tenantId = null) {

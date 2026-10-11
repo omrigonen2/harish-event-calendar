@@ -14,7 +14,7 @@ user instructions take precedence over them.
   עיריית חריש. Reuse `src/config/harishBrand.js` for seed branding.
 - Keep the existing Node.js ES-module / Express / EJS monolith. Admin, public
   pages, and REST API run in the same process. MongoDB uses Mongoose; media uses
-  S3-compatible storage (iDrive e2); email uses Resend; AI uses OpenAI.
+  S3-compatible storage (iDrive e2); email uses Resend or SendGrid; AI uses OpenAI.
 - Put reusable business logic in `src/services`, schemas in `src/models`, shared
   utilities in `src/lib`, page handlers in `src/routes/web`, API handlers in
   `src/routes/api/v1`, and browser behavior in `public/js`.
@@ -36,8 +36,10 @@ user instructions take precedence over them.
 - Apply creator scope to events, media, dashboard data, and translation actions.
   Scope-all users can access all records within their tenant. Do not let request
   filters replace an enforced creator scope. Scoped users delete only own drafts.
-- Preserve the last active tenant manager. Tenant managers invite users;
-  platform super admins can also create tenant users directly.
+- Preserve the last active tenant manager. Tenant managers and platform super
+  admins can invite or directly create users.
+  Direct creation only creates new accounts; never overwrite an existing global
+  identity’s password, activity, or memberships.
 - Keep suspended tenants unavailable publicly and to ordinary tenant users.
 
 ## Languages and public experience
@@ -67,7 +69,9 @@ user instructions take precedence over them.
 ## Integrations, media, and secrets
 
 - Integrations default to encrypted Platform Settings. Only a platform super admin
-  may configure per-tenant overrides, independently for S3, OpenAI, and Resend.
+  may configure per-tenant overrides, independently for S3, OpenAI, Resend, and SendGrid.
+  Email provider defaults to Resend for existing installations and can be
+  selected at platform level or overridden by a super admin per tenant.
   Resolve settings through `settingsService`; do not introduce competing env keys.
 - Core infrastructure configuration is in `.env`: database, session secret,
   encryption key, port, environment, base URL, and optional seed credentials.

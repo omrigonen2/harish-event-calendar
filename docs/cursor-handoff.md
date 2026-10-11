@@ -4,6 +4,11 @@ Completed on 2026-10-03. Codex project instructions now live in
 [AGENTS.md](../AGENTS.md), with implementation navigation in
 [project-map.md](project-map.md).
 
+The October 11 update adds SendGrid provider selection and tenant-manager direct
+creation of new accounts. Existing global accounts retain their credentials and
+use invitations; reset actions are tenant-scoped. See
+[email and user changes](email-and-users.md) for setup and verification limits.
+
 ## What was recovered
 
 - The original PRD at `docs/event-calender.md` and current README.

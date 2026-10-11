@@ -19,7 +19,7 @@ import { getTenantById } from '../../services/tenantService.js';
 import { listTenantUsers, addUserDirect } from '../../services/userService.js';
 import { listModels } from '../../lib/openai.js';
 import { putObject } from '../../lib/s3.js';
-import { sendTemplate, templates } from '../../services/emailService.js';
+import { sendTestEmail } from '../../services/emailService.js';
 import { audit } from '../../services/auditService.js';
 import { listAudit } from '../../services/auditService.js';
 import { AUDIT_ACTIONS, TENANT_STATUS, DEFAULT_LANGUAGE, TENANT_PERMISSIONS } from '../../config/constants.js';
@@ -107,12 +107,19 @@ router.post(
       [TENANT_PERMISSIONS.AI_MARKETING]: req.body[TENANT_PERMISSIONS.AI_MARKETING],
       [TENANT_PERMISSIONS.TENANT_MANAGE]: req.body[TENANT_PERMISSIONS.TENANT_MANAGE],
     });
-    const user = await addUserDirect(tenant._id, {
-      email: req.body.email,
-      name: req.body.name,
-      password: req.body.password,
-      permissions,
-    });
+    let user;
+    try {
+      user = await addUserDirect(tenant._id, {
+        email: req.body.email,
+        name: req.body.name,
+        password: req.body.password,
+        permissions,
+      });
+    } catch (err) {
+      if (!['USER_EXISTS', 'INVALID_USER', 11000].includes(err.code)) throw err;
+      req.flash('error', translate(err.code === 'INVALID_USER' ? 'users.invalidDirect' : 'users.existsDirect', L));
+      return res.redirect(`/platform/tenants/${tenant._id}/users`);
+    }
     await audit({
       tenantId: tenant._id,
       actor: req.user,
@@ -147,11 +154,12 @@ router.post(
   '/tenants/:id/integrations/:section',
   asyncHandler(async (req, res) => {
     const section = req.params.section;
-    if (!['s3', 'openai', 'resend'].includes(section)) {
+    if (!['s3', 'openai', 'resend', 'sendgrid', 'email'].includes(section)) {
       return res.status(400).render('errors/404', { title: 'Not found' });
     }
     const tenant = await getTenantById(req.params.id);
     if (!tenant) return res.status(404).render('errors/404', { title: 'Not found' });
+    if (section === 'email' && !['', 'resend', 'sendgrid'].includes(req.body.provider)) return res.sendStatus(400);
     await updateTenantIntegrations(tenant._id, section, req.body);
     await audit({
       actor: req.user,
@@ -169,7 +177,7 @@ router.post(
   '/tenants/:id/integrations/:section/clear',
   asyncHandler(async (req, res) => {
     const section = req.params.section;
-    if (!['s3', 'openai', 'resend'].includes(section)) {
+    if (!['s3', 'openai', 'resend', 'sendgrid', 'email'].includes(section)) {
       return res.status(400).render('errors/404', { title: 'Not found' });
     }
     const tenant = await getTenantById(req.params.id);
@@ -221,12 +229,13 @@ router.post(
 );
 
 router.post(
-  '/tenants/:id/integrations/test/resend',
+  '/tenants/:id/integrations/test/:provider',
   asyncHandler(async (req, res) => {
     const tenant = await getTenantById(req.params.id);
     if (!tenant) return res.status(404).render('errors/404', { title: 'Not found' });
     try {
-      await sendTemplate(req.user.email, templates.test(), tenant._id);
+      if (!['resend', 'sendgrid'].includes(req.params.provider)) return res.sendStatus(400);
+      await sendTestEmail(req.user.email, req.params.provider, tenant._id);
       req.flash('success', translate('flash.emailTestOk', L, { email: req.user.email }));
     } catch (err) {
       req.flash('error', translate('flash.emailTestFail', L, { message: err.message }));
@@ -262,9 +271,10 @@ router.post(
   '/settings/:section',
   asyncHandler(async (req, res) => {
     const section = req.params.section;
-    if (!['s3', 'openai', 'resend', 'media'].includes(section)) {
+    if (!['s3', 'openai', 'resend', 'sendgrid', 'email', 'media'].includes(section)) {
       return res.status(400).render('errors/404', { title: 'Not found' });
     }
+    if (section === 'email' && !['resend', 'sendgrid'].includes(req.body.provider)) return res.sendStatus(400);
     await updateSettings(section, req.body);
     await audit({
       actor: req.user,
@@ -308,10 +318,11 @@ router.post(
 );
 
 router.post(
-  '/settings/test/resend',
+  '/settings/test/:provider',
   asyncHandler(async (req, res) => {
     try {
-      await sendTemplate(req.user.email, templates.test());
+      if (!['resend', 'sendgrid'].includes(req.params.provider)) return res.sendStatus(400);
+      await sendTestEmail(req.user.email, req.params.provider);
       req.flash('success', translate('flash.emailTestOk', L, { email: req.user.email }));
     } catch (err) {
       req.flash('error', translate('flash.emailTestFail', L, { message: err.message }));

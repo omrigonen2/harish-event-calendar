@@ -21,8 +21,9 @@
     <div class="form--row">
       <label class="field"><span><%= t('users.email') %></span><input type="email" name="email" required></label>
       <label class="field"><span><%= t('users.name') %></span><input type="text" name="name"></label>
-      <label class="field"><span><%= t('platform.password') %></span><input type="text" name="password" required></label>
+      <label class="field"><span><%= t('platform.password') %></span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
     </div>
+    <p class="muted sm"><%= t('users.passwordHint') %></p>
     <div class="field"><span><%= t('users.permissions') %></span>
       <div class="checks perm-group">
         <% PERMS.forEach(function(p){ %>

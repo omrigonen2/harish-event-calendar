@@ -25,6 +25,12 @@ const platformSettingsSchema = new Schema(
       apiKey: { type: String, default: '' }, // encrypted
       defaultModel: { type: String, default: 'gpt-4o-mini' },
     },
+    emailProvider: { type: String, enum: ['resend', 'sendgrid'], default: 'resend' },
+    sendgrid: {
+      apiKey: { type: String, default: '' }, // encrypted
+      fromEmail: { type: String, default: '' },
+      fromName: { type: String, default: '' },
+    },
     resend: {
       apiKey: { type: String, default: '' }, // encrypted
       fromEmail: { type: String, default: '' },
