@@ -56,6 +56,7 @@ installed, but CSP and COEP are currently disabled in `src/app.js`.
 | Tenants and platform | `src/routes/web/platform.js`, `tenantService.js`, `settingsService.js` | `src/views/platform`, `src/models/Tenant*.js`, `PlatformSettings.js` |
 | Permission enforcement | `src/lib/permissions.js`, `src/middleware/requireRole.js`, `resolveTenant.js` | `User.js`, `src/views/partials/admin-nav.ejs` |
 | Event CRUD and filters | `src/routes/web/admin/events.js`, `src/services/eventService.js` | `src/models/Event.js`, `src/views/admin/events`, `public/js/event-form.js` |
+| Recurring events and local time | `public/js/recurrence.js`, occurrence helpers in `eventService.js` | `public/js/recurrence-form.js`, `admin/events/recurrence.ejs`, [usage and verification](recurrence-and-ui.md) |
 | Taxonomies | `src/routes/web/admin/taxonomy.js`, `src/services/taxonomyService.js` | Category/Audience/EventCharacter models, `taxonomy-manager.ejs`, `public/js/admin.js` |
 | Media and AI aspect edit | `src/routes/web/admin/media.js`, `src/services/mediaService.js` | `MediaAsset.js`, `eventCover.js`, `eventCoverAspect.js`, `public/js/media-aspect.js` |
 | AI translation / marketing | `src/routes/web/admin/ai.js`, `src/services/aiService.js` | `src/lib/openai.js`, event form, `src/views/admin/marketing.ejs` |
@@ -78,7 +79,7 @@ Unqualified service filenames in the table are under `src/services/`.
 | Tenant | Slug, name, active/suspended status, domain field |
 | TenantSettings | One per tenant; branding, SEO, languages, timezone, AI prompt/model, optional encrypted integration overrides |
 | User | Global login identity; active tenant memberships, legacy roles and five permission flags, invite/reset tokens |
-| Event | Tenant, creator, draft/published/archived status, translation Map, dates, taxonomy/media references, pricing |
+| Event | Tenant, creator, draft/published/archived status, translation Map, dates/timezone, optional recurrence, taxonomy/media references, pricing |
 | Category / Audience / EventCharacter | Separate tenant taxonomies; translated names and ordering |
 | MediaAsset | Tenant/owner, S3 key, dimensions, hash for duplicate detection, folder/tags, usage references |
 | ShareLink | Tenant, unique eight-character code, saved calendar filters, creator |
@@ -102,6 +103,10 @@ credentials and super-admin-controlled tenant overrides. Tenant managers can
 create new active accounts without invitation. Existing identities keep their
 credentials and use the invitation flow. See [email and user notes](email-and-users.md).
 
+The October 17 local update adds daily/weekly/monthly recurrence, occurrence-aware
+public calendar/detail/ICS, local-time inputs and shared interface improvements.
+See [recurrence and UI notes](recurrence-and-ui.md) for semantics and limits.
+
 - `/`: login redirect or appropriate platform/tenant dashboard.
 - Auth: `/login`, `/logout`, password invitation/reset pages in the auth router.
 - `/platform`: tenants, direct tenant-user creation, tenant integration overrides,
@@ -111,10 +116,12 @@ credentials and use the invitation flow. See [email and user notes](email-and-us
   notifications. Permission flags govern actions and record scope.
 - `/c/:tenantSlug`: month/week/day/agenda/list/cards, automatic filtering, event
   detail, event ICS download, tenant media redirects. Published events only;
-  calendar data loading currently caps results at 500.
+  calendar grids fetch their visible period; lists default to the coming year.
+  Occurrence responses cap at 2000 with an explicit truncation notice.
 - `/s/:code`: short filtered calendar link; context persists into event/back links.
 - `/api/v1`: events, categories, audiences, event-characters, users, images,
-  translations, calendar, and webhooks. Tokens authorize tenant-wide resources
+  translations, calendar, and webhooks, including `/events/occurrences` reads.
+  Tokens authorize tenant-wide resources
   through scopes; they do not inherit interactive editor ownership scope.
 
 AI supports event translation preview/save, configurable automatic missing
@@ -170,9 +177,9 @@ These are observations, not extra changes made as part of the handoff:
 - **Ownership filter precedence (fixed):** creator filters can no longer override
   enforced owner scope. Marketing chooser and generation now enforce the same
   scope; automated tests cover own/all records and cross-tenant rejection.
-- **Timezone handling:** tenant timezone is stored, but event input and several
-  date filters/dashboard calculations use the process's local `Date` behavior.
-  Verify Jerusalem times and DST across development and production.
+- **Timezone handling:** inputs, list filters, recurring dates and dashboard month
+  boundaries now use tenant/event local time. Existing stored instants remain;
+  verify historical data and production rendering before release.
 - **Cover display:** latest fixes preserve generated output and event-detail
   covers with `contain`; some cards/thumbnails still use `object-fit: cover`.
   Confirm the intended behavior for artwork containing text in every display.
@@ -183,7 +190,7 @@ These are observations, not extra changes made as part of the handoff:
   Hebrew/English. FullCalendar explicitly distinguishes Hebrew from other locales.
 - **Webhook delivery:** registration stores a URL; delivery is explicitly a stub.
 - **Migration coverage:** `ShareLink` is not in the migration script's model list.
-- **Roadmap vs implementation:** recurring events, built-in ticketing/payment or registration processing,
+- **Roadmap vs implementation:** built-in ticketing/payment or registration processing,
   real campaign dispatch, push notifications, GraphQL, and domain-based tenant
   routing are not established by the current code. Stored fields or PRD entries
   should not be described as delivered features.

@@ -4,10 +4,22 @@ document.addEventListener('click', (e) => {
   if (!tab) return;
   const container = tab.closest('.card') || document;
   const targetId = tab.dataset.tab;
-  container.querySelectorAll('.tab').forEach((t) => t.classList.toggle('is-active', t === tab));
+  container.querySelectorAll('.tab').forEach((t) => {
+    t.classList.toggle('is-active', t === tab);
+    if (t.getAttribute('role') === 'tab') { t.setAttribute('aria-selected', String(t === tab)); t.tabIndex = t === tab ? 0 : -1; }
+  });
   container.querySelectorAll('.tab-panel').forEach((p) => {
     p.classList.toggle('is-active', p.id === targetId);
   });
+});
+document.addEventListener('keydown', (event) => {
+  const tab = event.target.closest('[role="tab"]');
+  if (!tab || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  const tabs = [...tab.closest('[role="tablist"]').querySelectorAll('[role="tab"]')];
+  const direction = document.documentElement.dir === 'rtl' ? -1 : 1;
+  const delta = (event.key === 'ArrowRight' ? 1 : -1) * direction;
+  const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (tabs.indexOf(tab) + delta + tabs.length) % tabs.length;
+  event.preventDefault(); tabs[index].click(); tabs[index].focus();
 });
 
 // Media uploader (drag & drop + async upload) on the media library page.

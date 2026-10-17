@@ -25,6 +25,21 @@ function adminBase(req) {
   return `/admin/${req.tenant.slug}`;
 }
 
+async function renderSaveError(req, res, error, event = null) {
+  const uiLang = req.tenantSettings.defaultLanguage;
+  const message = error.code === 'INVALID_REGISTRATION' ? translate('events.invalidRegistration', uiLang)
+    : error.code === 'INVALID_RECURRENCE' ? translate(error.message, uiLang) : error.message;
+  const [categories, audiences, eventCharacters] = await Promise.all([
+    listCategories(req.tenant._id), listAudiences(req.tenant._id), listEventCharacters(req.tenant._id),
+  ]);
+  return res.status(400).render('admin/events/form', {
+    title: translate(event ? 'events.edit' : 'events.new', uiLang), activeNav: 'events', event,
+    categories, audiences, eventCharacters,
+    formError: translate('flash.eventSaveFailed', uiLang, { message }),
+    formValues: { ...req.body, translations: eventService.buildTranslationsMap(req.body.translations, req.tenantSettings.supportedLanguages) },
+  });
+}
+
 router.get(
   '/',
   asyncHandler(async (req, res) => {
@@ -151,8 +166,7 @@ router.post(
       req.flash('success', translate('events.created', uiLang));
       return res.redirect(`${adminBase(req)}/events/${event._id}/edit`);
     } catch (err) {
-      req.flash('error', translate('flash.eventSaveFailed', uiLang, { message: err.code === 'INVALID_REGISTRATION' ? translate('events.invalidRegistration', uiLang) : err.message }));
-      return res.redirect(`${adminBase(req)}/events/new`);
+      return renderSaveError(req, res, err);
     }
   }),
 );
@@ -185,8 +199,9 @@ router.post(
   asyncHandler(async (req, res) => {
     const langs = req.tenantSettings.supportedLanguages;
     const uiLang = req.tenantSettings.defaultLanguage;
+    const existing = await eventService.getEvent(req.tenant._id, req.params.id, eventScope(req));
+    if (!existing) return res.status(404).render('errors/404', { title: 'Not found' });
     try {
-      const existing = await eventService.getEvent(req.tenant._id, req.params.id, eventScope(req));
       const beforeMissing = existing ? eventService.missingLanguages(existing, langs).length : 0;
       const event = await eventService.updateEvent(
         req.tenant._id,
@@ -217,8 +232,7 @@ router.post(
       }
       return res.redirect(`${adminBase(req)}/events/${event._id}/edit`);
     } catch (err) {
-      req.flash('error', translate('flash.eventSaveFailed', uiLang, { message: err.code === 'INVALID_REGISTRATION' ? translate('events.invalidRegistration', uiLang) : err.message }));
-      return res.redirect(`${adminBase(req)}/events/${req.params.id}/edit`);
+      return renderSaveError(req, res, err, existing);
     }
   }),
 );

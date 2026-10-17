@@ -1,3 +1,4 @@
+<div class="calendar-results-head"><p id="calendarStatus" role="status"><%= typeof truncated !== 'undefined' && truncated ? t('ui.limitNotice') : t('ui.results', { count: typeof resultTotal !== 'undefined' ? resultTotal : events.length }) %></p><button class="btn btn--ghost btn--sm" id="calendarRetry" type="button" hidden><%= t('ui.retry') %></button></div>
 <% if (showClearFilters) { %>
 <div class="filter-banner">
   <p><%= t('public.filteredBanner') %></p>
@@ -10,16 +11,17 @@
        data-view="<%= view %>"
        data-dir="<%= dir %>"
        data-lang="<%= lang %>"
-       data-events='<%- JSON.stringify(events).replace(/'/g, "&#39;") %>'></div>
+       data-now="<%= typeof calendarNow !== 'undefined' ? calendarNow : '' %>"
+       data-events-url="<%= typeof eventsUrl !== 'undefined' ? eventsUrl : base + '/calendar-events' %>"></div>
 <% } else { %>
   <div class="event-<%= view %>">
-    <% if (!events.length) { %><p class="muted"><%= t('public.noEvents') %></p><% } %>
+    <% if (!events.length) { %><div class="empty-state"><span class="empty-state__icon" aria-hidden="true">⌕</span><h3><%= t('public.noEvents') %></h3><p><%= t('ui.noResultsHelp') %></p><a class="btn btn--ghost" href="<%= clearFiltersUrl %>"><%= t('common.reset') %></a></div><% } %>
     <% events.forEach(function(ev){ %>
       <% if (view === 'cards') { %>
         <a class="ev-card" href="<%= ev.url %>">
           <% if (ev.coverMediaId) { %><div class="ev-card__img"><img src="<%= base %>/media/<%= ev.coverMediaId %>/raw" alt="" loading="lazy"></div><% } %>
           <div class="ev-card__body">
-            <div class="ev-card__date"><%= formatDate(ev.start, { withTime: true }) %></div>
+            <div class="ev-card__date"><%= formatDate(ev.start, { withTime: !ev.allDay }) %><% if (ev.recurring) { %> <span class="repeat-badge">↻ <%= t('recurrence.badge') %></span><% } %></div>
             <%- include('partials/event-characters', { characters: ev.characters }) %>
             <h3 class="ev-card__title"><%= ev.title %></h3>
             <p class="ev-card__excerpt"><%= ev.excerpt %></p>
@@ -29,17 +31,19 @@
       <% } else { %>
         <a class="ev-row" href="<%= ev.url %>">
           <div class="ev-row__date">
-            <div class="ev-row__day"><%= new Date(ev.start).getDate() %></div>
-            <div class="ev-row__mon"><%= new Date(ev.start).toLocaleString(lang === 'he' ? 'he-IL' : 'en', { month: 'short' }) %></div>
+            <div class="ev-row__day"><%= new Date(ev.start).toLocaleString(lang === 'he' ? 'he-IL' : 'en', { day: 'numeric', timeZone: tenantSettings.timezone || 'Asia/Jerusalem' }) %></div>
+            <div class="ev-row__mon"><%= new Date(ev.start).toLocaleString(lang === 'he' ? 'he-IL' : 'en', { month: 'short', timeZone: tenantSettings.timezone || 'Asia/Jerusalem' }) %></div>
           </div>
           <div class="ev-row__body">
             <h3 class="ev-row__title"><%= ev.title %></h3>
+            <% if (ev.recurring) { %><span class="repeat-badge">↻ <%= t('recurrence.badge') %></span><% } %>
             <%- include('partials/event-characters', { characters: ev.characters }) %>
-            <div class="muted sm"><%= formatDate(ev.start, { withTime: true }) %> · <%= ev.isFree ? t('events.free') : (ev.price + ' ' + ev.currency) %></div>
+            <div class="muted sm"><%= formatDate(ev.start, { withTime: !ev.allDay }) %> · <%= ev.isFree ? t('events.free') : (ev.price + ' ' + ev.currency) %></div>
             <% if (view === 'agenda') { %><p class="ev-row__excerpt"><%= ev.excerpt %></p><% } %>
           </div>
         </a>
       <% } %>
     <% }); %>
   </div>
+  <% if (typeof pages !== 'undefined' && pages > 1) { %><nav class="pager" aria-label="<%= t('ui.pages') %>"><% for (let p = 1; p <= pages; p++) { %><a class="pager__item <%= p === page ? 'is-active' : '' %>" <%- p === page ? 'aria-current="page"' : '' %> href="?<%= new URLSearchParams({ ...pagerContext, view, lang, page: p }).toString() %>"><%= p %></a><% } %></nav><% } %>
 <% } %>

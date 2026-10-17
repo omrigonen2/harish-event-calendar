@@ -9,46 +9,47 @@
 <% const canMarketing = isManager || perms.aiMarketing === true; %>
 
 <aside class="sidenav" id="adminNav">
+  <% if (typeof tenant !== 'undefined' && tenant) { %><div class="sidenav__identity"><span class="sidenav__monogram" aria-hidden="true"><%= tenant.name.slice(0, 1) %></span><div><strong><%= tenant.name %></strong><small><%= t('nav.dashboard') %> · <%= t('nav.events') %></small></div></div><% } %>
 
-  <nav class="sidenav__nav">
+  <nav class="sidenav__nav" aria-label="<%= t('ui.navigation') %>">
 
     <% if (typeof tenant !== 'undefined' && tenant) { %>
 
       <% const b = `/admin/${tenant.slug}`; %>
 
-      <a class="sidenav__link <%= active==='dashboard'?'is-active':'' %>" href="<%= b %>/dashboard"><span>📊</span> <%= t('nav.dashboard') %></a>
+      <a class="sidenav__link <%= active==='dashboard'?'is-active':'' %>" href="<%= b %>/dashboard"><%- include('nav-icon', { name: 'dashboard' }) %> <%= t('nav.dashboard') %></a>
 
-      <a class="sidenav__link <%= active==='events'?'is-active':'' %>" href="<%= b %>/events"><span>📅</span> <%= t('nav.events') %></a>
+      <a class="sidenav__link <%= active==='events'?'is-active':'' %>" href="<%= b %>/events"><%- include('nav-icon', { name: 'events' }) %> <%= t('nav.events') %></a>
 
       <% if (isManager) { %>
 
-      <a class="sidenav__link <%= active==='categories'?'is-active':'' %>" href="<%= b %>/categories"><span>🏷️</span> <%= t('nav.categories') %></a>
+      <a class="sidenav__link <%= active==='categories'?'is-active':'' %>" href="<%= b %>/categories"><%- include('nav-icon', { name: 'categories' }) %> <%= t('nav.categories') %></a>
 
-      <a class="sidenav__link <%= active==='audiences'?'is-active':'' %>" href="<%= b %>/audiences"><span>👥</span> <%= t('nav.audiences') %></a>
+      <a class="sidenav__link <%= active==='audiences'?'is-active':'' %>" href="<%= b %>/audiences"><%- include('nav-icon', { name: 'audiences' }) %> <%= t('nav.audiences') %></a>
 
-      <a class="sidenav__link <%= active==='eventCharacters'?'is-active':'' %>" href="<%= b %>/event-characters"><span>✡️</span> <%= t('nav.eventCharacters') %></a>
+      <a class="sidenav__link <%= active==='eventCharacters'?'is-active':'' %>" href="<%= b %>/event-characters"><%- include('nav-icon', { name: 'eventCharacters' }) %> <%= t('nav.eventCharacters') %></a>
 
       <% } %>
 
-      <a class="sidenav__link <%= active==='media'?'is-active':'' %>" href="<%= b %>/media"><span>🖼️</span> <%= t('nav.media') %></a>
+      <a class="sidenav__link <%= active==='media'?'is-active':'' %>" href="<%= b %>/media"><%- include('nav-icon', { name: 'media' }) %> <%= t('nav.media') %></a>
 
       <% if (canMarketing) { %>
 
-      <a class="sidenav__link <%= active==='marketing'?'is-active':'' %>" href="<%= b %>/ai/marketing"><span>📣</span> <%= t('nav.marketing') %></a>
+      <a class="sidenav__link <%= active==='marketing'?'is-active':'' %>" href="<%= b %>/ai/marketing"><%- include('nav-icon', { name: 'marketing' }) %> <%= t('nav.marketing') %></a>
 
       <% } %>
 
       <% if (isManager) { %>
 
-      <a class="sidenav__link <%= active==='users'?'is-active':'' %>" href="<%= b %>/users"><span>🧑‍💼</span> <%= t('nav.users') %></a>
+      <a class="sidenav__link <%= active==='users'?'is-active':'' %>" href="<%= b %>/users"><%- include('nav-icon', { name: 'users' }) %> <%= t('nav.users') %></a>
 
-      <a class="sidenav__link <%= active==='settings'?'is-active':'' %>" href="<%= b %>/settings"><span>⚙️</span> <%= t('nav.settings') %></a>
+      <a class="sidenav__link <%= active==='settings'?'is-active':'' %>" href="<%= b %>/settings"><%- include('nav-icon', { name: 'settings' }) %> <%= t('nav.settings') %></a>
 
-      <a class="sidenav__link <%= active==='audit'?'is-active':'' %>" href="<%= b %>/audit"><span>📜</span> <%= t('nav.audit') %></a>
+      <a class="sidenav__link <%= active==='audit'?'is-active':'' %>" href="<%= b %>/audit"><%- include('nav-icon', { name: 'audit' }) %> <%= t('nav.audit') %></a>
 
       <% } %>
 
-      <a class="sidenav__link <%= active==='notifications'?'is-active':'' %>" href="<%= b %>/notifications"><span>🔔</span> <%= t('nav.notifications') %></a>
+      <a class="sidenav__link <%= active==='notifications'?'is-active':'' %>" href="<%= b %>/notifications"><%- include('nav-icon', { name: 'notifications' }) %> <%= t('nav.notifications') %></a>
 
     <% } %>
 
@@ -58,15 +59,14 @@
 
       <div class="sidenav__section"><%= t('nav.platform') %></div>
 
-      <a class="sidenav__link <%= active==='tenants'?'is-active':'' %>" href="/platform/tenants"><span>🏢</span> <%= t('nav.tenants') %></a>
+      <a class="sidenav__link <%= active==='tenants'?'is-active':'' %>" href="/platform/tenants"><%- include('nav-icon', { name: 'tenants' }) %> <%= t('nav.tenants') %></a>
 
-      <a class="sidenav__link <%= active==='platform-settings'?'is-active':'' %>" href="/platform/settings"><span>🔌</span> <%= t('nav.integrations') %></a>
+      <a class="sidenav__link <%= active==='platform-settings'?'is-active':'' %>" href="/platform/settings"><%- include('nav-icon', { name: 'settings' }) %> <%= t('nav.integrations') %></a>
 
-      <a class="sidenav__link <%= active==='platform-audit'?'is-active':'' %>" href="/platform/audit"><span>📜</span> <%= t('nav.globalAudit') %></a>
+      <a class="sidenav__link <%= active==='platform-audit'?'is-active':'' %>" href="/platform/audit"><%- include('nav-icon', { name: 'audit' }) %> <%= t('nav.globalAudit') %></a>
 
     <% } %>
 
   </nav>
 
 </aside>
-

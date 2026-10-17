@@ -3,7 +3,8 @@ import Category from '../models/Category.js';
 import AuditLog from '../models/AuditLog.js';
 import User from '../models/User.js';
 import { EVENT_STATUS, AUDIT_ACTIONS } from '../config/constants.js';
-import { translationCompleteness } from './eventService.js';
+import { translationCompleteness, listOccurrences } from './eventService.js';
+import { zonedParts, addDays } from '../../public/js/recurrence.js';
 
 function eventFilter(tenantId, scopeUserId) {
   const filter = { tenantId };
@@ -15,8 +16,9 @@ export async function getDashboard(tenant, settings, scopeUserId = null) {
   const tenantId = tenant._id;
   const base = eventFilter(tenantId, scopeUserId);
   const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+  const today = zonedParts(now, settings.timezone).date;
+  const monthStart = today.slice(0, 8) + '01';
+  const monthEnd = addDays(new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 1)).toISOString().slice(0, 10), -1);
 
   const [
     upcoming,
@@ -29,10 +31,10 @@ export async function getDashboard(tenant, settings, scopeUserId = null) {
     recentEvents,
     allEvents,
   ] = await Promise.all([
-    Event.countDocuments({ ...base, status: EVENT_STATUS.PUBLISHED, startAt: { $gte: now } }),
+    listOccurrences(tenantId, { filters: { status: EVENT_STATUS.PUBLISHED }, tenantSettings: settings, scopeUserId }),
     Event.countDocuments({ ...base, status: EVENT_STATUS.DRAFT }),
     Event.countDocuments({ ...base, status: EVENT_STATUS.PUBLISHED }),
-    Event.countDocuments({ ...base, startAt: { $gte: monthStart, $lte: monthEnd } }),
+    listOccurrences(tenantId, { filters: { from: monthStart, to: monthEnd }, tenantSettings: settings, scopeUserId }),
     Event.aggregate([
       { $match: base },
       { $unwind: '$categoryIds' },
@@ -52,7 +54,7 @@ export async function getDashboard(tenant, settings, scopeUserId = null) {
 
   // Resolve top category names.
   const catIds = topCategoriesRaw.map((c) => c._id);
-  const cats = await Category.find({ _id: { $in: catIds } }).lean();
+  const cats = await Category.find({ tenantId, _id: { $in: catIds } }).lean();
   const topCategories = topCategoriesRaw.map((c) => ({
     category: cats.find((x) => String(x._id) === String(c._id)),
     count: c.count,
@@ -77,10 +79,12 @@ export async function getDashboard(tenant, settings, scopeUserId = null) {
   const totalEvents = allEvents.length;
 
   return {
-    upcoming,
+    upcoming: upcoming.items.length,
+    upcomingTruncated: upcoming.truncated,
     drafts,
     published,
-    thisMonth,
+    thisMonth: thisMonth.items.length,
+    thisMonthTruncated: thisMonth.truncated,
     topCategories,
     aiUsage,
     editorCount,

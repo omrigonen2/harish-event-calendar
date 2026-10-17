@@ -18,6 +18,15 @@
 
     const lang = el.dataset.lang;
 
+    if (typeof Quill === 'undefined') {
+      el.hidden = true;
+      const source = el.parentElement.querySelector('.quill-source');
+      source.hidden = false;
+      source.rows = 8;
+      source.setAttribute('aria-labelledby', 'description-' + lang);
+      return;
+    }
+
     const editor = new Quill(el, {
 
       theme: 'snow',
@@ -43,12 +52,24 @@
     });
 
     editors[lang] = editor;
+    editor.root.setAttribute('aria-labelledby', 'description-' + lang);
+    const toolbar = editor.getModule('toolbar').container;
+    toolbar.querySelectorAll('button').forEach((button) => {
+      const control = [...button.classList].find((name) => name.startsWith('ql-'))?.slice(3);
+      const label = t('editor.' + (control === 'list' ? button.value : control));
+      button.setAttribute('aria-label', label); button.title = label;
+    });
+    toolbar.querySelectorAll('.ql-header .ql-picker-label, .ql-header .ql-picker-item').forEach((option) => {
+      const label = option.dataset.value ? `${t('editor.heading')} ${option.dataset.value}` : t('editor.normal');
+      option.dataset.label = label; option.setAttribute('aria-label', label);
+    });
 
     const source = el.parentElement.querySelector('.quill-source');
 
     editor.on('text-change', () => {
 
       source.value = editor.root.innerHTML;
+      source.dispatchEvent(new Event('input', { bubbles: true }));
 
     });
 
@@ -79,6 +100,7 @@
     clearCover.addEventListener('click', () => {
 
       document.getElementById('coverMediaId').value = '';
+      document.getElementById('coverMediaId').dispatchEvent(new Event('input', { bubbles: true }));
 
       document.getElementById('coverPreview').innerHTML = `<span class="muted">${t('events.noImage', 'No image selected')}</span>`;
 
@@ -122,15 +144,18 @@
 
     items.forEach((item) => {
 
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-label', item.filename || t('ui.image'));
       const img = document.createElement('img');
 
       img.src = item.url;
 
       img.alt = item.filename;
 
-      img.addEventListener('click', () => selectImage(item));
-
-      grid.appendChild(img);
+      button.addEventListener('click', () => selectImage(item));
+      button.appendChild(img);
+      grid.appendChild(button);
 
     });
 
@@ -167,6 +192,9 @@
       pickerTarget = btn.dataset.picker;
 
       modal.hidden = false;
+      modal._opener = btn;
+      form.inert = true;
+      closeBtn.focus();
 
       await loadPicker();
 
@@ -244,12 +272,13 @@
     if (pickerTarget === 'cover') {
 
       document.getElementById('coverMediaId').value = item.id;
+      document.getElementById('coverMediaId').dispatchEvent(new Event('input', { bubbles: true }));
 
       document.getElementById('coverPreview').innerHTML = `<img src="${item.url}" alt="cover">`;
 
     }
 
-    modal.hidden = true;
+    closePicker();
 
     if (uploadStatus) uploadStatus.textContent = '';
     if (window.renderAspectWarnings) window.renderAspectWarnings(pickerAspectWarnings, []);
@@ -258,9 +287,23 @@
 
 
 
-  if (closeBtn) closeBtn.addEventListener('click', () => (modal.hidden = true));
+  function closePicker() {
+    modal.hidden = true;
+    form.inert = false;
+    modal._opener?.focus();
+  }
 
-  if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+  if (closeBtn) closeBtn.addEventListener('click', closePicker);
+
+  if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closePicker(); });
+  if (modal) modal.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !document.body.classList.contains('ai-aspect-loader-open')) closePicker();
+    if (e.key !== 'Tab') return;
+    const controls = [...modal.querySelectorAll('button, input, a[href], textarea')].filter((el) => !el.disabled && el.getClientRects().length);
+    const first = controls[0]; const last = controls[controls.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+  });
 
 
 

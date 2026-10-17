@@ -273,7 +273,8 @@ router.post('/marketing', requirePermission(TENANT_PERMISSIONS.AI_MARKETING), ai
         const to = filters.to ? new Date(filters.to) : null;
         if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime()))
           || (from && to && from > to)) throw new Error(translate('marketing.invalidDates', uiLang));
-        const found = await eventService.listEvents(req.tenant._id, {
+        const loadEvents = filters.from || filters.to ? eventService.listOccurrences : eventService.listEvents;
+        const found = await loadEvents(req.tenant._id, {
           filters, sort: 'upcoming', limit: 20, scopeUserId: eventScope(req),
           tenantSettings: req.tenantSettings,
         });
@@ -310,7 +311,7 @@ router.post('/marketing', requirePermission(TENANT_PERMISSIONS.AI_MARKETING), ai
         metadata: { platform, count: items.length, mode, includeCalendarLink },
       });
     } catch (err) {
-      error = err.message;
+      error = err.code === 'INVALID_RECURRENCE' ? translate(err.message, uiLang) : err.message;
     }
     if (error) res.status(400);
     renderMarketing(res, options, { result, error, calendarLink,

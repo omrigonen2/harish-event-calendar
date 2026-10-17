@@ -25,6 +25,9 @@ function serialize(ev) {
     startAt: ev.startAt,
     endAt: ev.endAt,
     allDay: ev.allDay,
+    timezone: ev.timezone,
+    recurrence: ev.recurrence || null,
+    ...(ev.occurrenceDate ? { occurrenceDate: ev.occurrenceDate, occurrenceId: ev.occurrenceId } : {}),
     categoryIds: (ev.categoryIds || []).map((c) => (c._id ? String(c._id) : String(c))),
     audienceIds: (ev.audienceIds || []).map((a) => (a._id ? String(a._id) : String(a))),
     eventCharacterIds: (ev.eventCharacterIds || []).map((c) => (c._id ? String(c._id) : String(c))),
@@ -68,6 +71,16 @@ router.get(
     });
   }),
 );
+
+router.get('/occurrences', requireScope('events:read'), asyncHandler(async (req, res) => {
+  const settings = await getSettings(req.tenant._id);
+  const result = await eventService.listOccurrences(req.tenant._id, {
+    filters: { from: req.query.from, to: req.query.to, status: req.query.status, q: req.query.q,
+      category: req.query.category, audience: req.query.audience, character: req.query.character, price: req.query.price },
+    tenantSettings: settings,
+  });
+  res.json({ data: result.items.map(serialize), truncated: result.truncated, from: result.from, to: result.to });
+}));
 
 router.get(
   '/:id',

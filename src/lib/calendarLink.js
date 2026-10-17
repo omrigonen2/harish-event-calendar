@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid';
 import ShareLink from '../models/ShareLink.js';
 
-export const CALENDAR_QUERY_KEYS = ['view', 'lang', 'category', 'audience', 'character', 'from', 'to', 'q', 'price'];
+export const CALENDAR_QUERY_KEYS = ['view', 'lang', 'date', 'page', 'category', 'audience', 'character', 'from', 'to', 'q', 'price'];
 
 export function pickCalendarContext(query = {}) {
   const ctx = {};
@@ -53,8 +53,10 @@ export function buildShortShareUrl(baseUrl, code) {
   return `${String(baseUrl).replace(/\/$/, '')}${buildShortSharePath(code)}`;
 }
 
-export function buildEventUrl(tenantSlug, eventId, calendarContext = {}) {
-  const qs = buildCalendarContextQuery(calendarContext);
+export function buildEventUrl(tenantSlug, eventId, calendarContext = {}, occurrence = '') {
+  const params = new URLSearchParams(buildCalendarContextQuery(calendarContext));
+  if (occurrence) params.set('occurrence', occurrence);
+  const qs = params.toString();
   return `/c/${tenantSlug}/events/${eventId}${qs ? `?${qs}` : ''}`;
 }
 

@@ -23,9 +23,9 @@
   <header class="public-header">
     <div class="public-header__inner">
       <a class="public-header__brand" href="/c/<%= tenant.slug %>"><%= tenant.name %></a>
-      <nav class="public-header__lang">
+      <nav class="public-header__lang" aria-label="<%= t('ui.languages') %>">
         <% (tenantSettings.supportedLanguages || []).forEach(function(code){ %>
-          <a class="<%= (typeof lang !== 'undefined' && lang === code) ? 'is-active' : '' %>"
+          <a class="<%= (typeof lang !== 'undefined' && lang === code) ? 'is-active' : '' %>" data-language="<%= code %>" lang="<%= code %>" <%- lang === code ? 'aria-current="true"' : '' %>
              href="?<%= new URLSearchParams(Object.assign({}, query, { lang: code })).toString() %>"><%= languageLabel(code) %></a>
         <% }); %>
       </nav>

@@ -4,18 +4,17 @@
 <section class="calendar-intro"><p class="eyebrow"><%= t('public.discover') %></p><h1><%= tenant.name %></h1><% if (tenantSettings.description) { %><p><%= tenantSettings.description %></p><% } %></section>
 
 <div class="public-toolbar">
-  <div class="viewswitch">
+  <nav class="viewswitch" aria-label="<%= t('public.backToCalendar') %>">
     <% views.forEach(function(v){ %>
-      <a class="viewswitch__btn <%= view===v?'is-active':'' %>"
+      <a class="viewswitch__btn <%= view===v?'is-active':'' %>" data-calendar-view="<%= v %>" <%- view===v ? 'aria-current="page"' : '' %>
          href="?<%= new URLSearchParams(Object.assign({}, query, { view: v })).toString() %>"><%= tView(v) %></a>
     <% }); %>
-  </div>
+  </nav>
 
   <form class="public-filters" method="get" action="<%= base %>" id="publicFilters">
     <input type="hidden" name="view" value="<%= view %>">
     <input type="hidden" name="lang" value="<%= lang %>">
-    <% if (filters.from) { %><input type="hidden" name="from" value="<%= filters.from %>"><% } %>
-    <% if (filters.to) { %><input type="hidden" name="to" value="<%= filters.to %>"><% } %>
+    <input type="hidden" name="date" value="<%= query.date || '' %>">
     <% if (query.share) { %><input type="hidden" name="share" value="<%= query.share %>"><% } %>
     <input type="search" name="q" aria-label="<%= t('public.search') %>" value="<%= filters.q || '' %>" placeholder="<%= t('public.search') %>" autocomplete="off">
     <select name="category" aria-label="<%= t('events.categories') %>">
@@ -35,9 +34,11 @@
       <option value="free" <%= filters.price==='free'?'selected':'' %>><%= t('events.free') %></option>
       <option value="paid" <%= filters.price==='paid'?'selected':'' %>><%= t('events.paid') %></option>
     </select>
+    <details class="public-date-filters" <%= filters.from || filters.to ? 'open' : '' %>><summary><%= t('ui.dates') %></summary><div class="form--row"><label class="field"><span><%= t('events.fromDate') %></span><input type="date" name="from" value="<%= filters.from || '' %>"></label><label class="field"><span><%= t('events.toDate') %></span><input type="date" name="to" value="<%= filters.to || '' %>"></label></div></details>
+    <noscript><button class="btn btn--primary" type="submit"><%= t('common.filter') %></button></noscript>
   </form>
 </div>
 
-<div id="calendarDynamic" class="calendar-dynamic">
+<div id="calendarDynamic" class="calendar-dynamic" aria-busy="false">
   <%- include('calendar-content', { base, view, dir, lang, events, showClearFilters, clearFiltersUrl }) %>
 </div>

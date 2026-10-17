@@ -9,6 +9,7 @@ import { stripHtml } from '../../lib/sanitize.js';
 import { resolveEventTranslation, resolveLabel } from '../../lib/i18n.js';
 import { EVENT_STATUS, isRtl } from '../../config/constants.js';
 import env from '../../config/env.js';
+import { zonedParts, addDays } from '../../../public/js/recurrence.js';
 import {
   pickCalendarContext,
   buildEventUrl,
@@ -48,12 +49,16 @@ async function loadCalendarData(req) {
   const lang = pickLang(req);
   const filters = publicFilters(req);
   const calendarContext = pickCalendarContext(req.query);
+  const occurrenceFilters = { ...filters };
+  if (req.query.rangeStart && (!filters.from || req.query.rangeStart > filters.from)) occurrenceFilters.from = req.query.rangeStart;
+  if (req.query.rangeEnd && (!filters.to || req.query.rangeEnd < filters.to)) occurrenceFilters.to = req.query.rangeEnd;
+  const emptyRange = occurrenceFilters.from && occurrenceFilters.to && occurrenceFilters.from > occurrenceFilters.to;
 
-  const [{ items }, categories, audiences, eventCharacters] = await Promise.all([
-    eventService.listEvents(req.tenant._id, {
-      filters,
-      sort: 'upcoming',
-      limit: 500,
+  // Calendar grids request their visible window separately. List/card views
+  // default to the coming year, with explicit date filters taking precedence.
+  const [{ items, truncated }, categories, audiences, eventCharacters] = await Promise.all([
+    emptyRange ? { items: [], truncated: false } : eventService.listOccurrences(req.tenant._id, {
+      filters: occurrenceFilters,
       tenantSettings: req.tenantSettings,
     }),
     listCategories(req.tenant._id),
@@ -62,18 +67,21 @@ async function loadCalendarData(req) {
   ]);
 
   const fallback = [req.tenantSettings.defaultLanguage].filter((c) => c !== lang);
-  const events = items.map((ev) => {
+  const allEvents = items.map((ev) => {
     const tr = resolveEventTranslation(ev.translations, lang, fallback);
     const characters = (ev.eventCharacterIds || [])
       .map((c) => resolveLabel(c.name, lang, fallback))
       .filter(Boolean);
     return {
-      id: String(ev._id),
+      id: ev.occurrenceId,
       title: tr.title || '(untitled)',
       start: ev.startAt,
       end: ev.endAt,
+      calendarStart: ev.allDay ? ev.occurrenceDate : Object.values(zonedParts(ev.startAt, ev.timezone)).join('T'),
+      calendarEnd: ev.allDay ? addDays(zonedParts(ev.endAt || ev.startAt, ev.timezone).date, 1)
+        : ev.endAt ? Object.values(zonedParts(ev.endAt, ev.timezone)).join('T') : null,
       allDay: ev.allDay,
-      url: buildEventUrl(req.tenant.slug, ev._id, calendarContext),
+      url: buildEventUrl(req.tenant.slug, ev._id, calendarContext, ev.recurrence ? ev.occurrenceDate : ''),
       category: ev.categoryIds?.[0]?.color || req.tenantSettings.colors.primary,
       characters,
       coverMediaId: ev.coverMediaId,
@@ -81,10 +89,14 @@ async function loadCalendarData(req) {
       isFree: ev.pricing?.isFree,
       price: ev.pricing?.price,
       currency: ev.pricing?.currency,
+      recurring: Boolean(ev.recurrence),
     };
   });
+  const pages = ['month', 'week', 'day'].includes(view) ? 1 : Math.max(1, Math.ceil(allEvents.length / 24));
+  const page = Math.min(pages, Math.max(1, Number.parseInt(req.query.page, 10) || 1));
+  const events = pages > 1 ? allEvents.slice((page - 1) * 24, page * 24) : allEvents;
 
-  const showClearFilters = req.query.share === '1' && hasActivePublicFilters(filters);
+  const showClearFilters = hasActivePublicFilters(filters);
   const base = `/c/${req.tenant.slug}`;
 
   return {
@@ -92,6 +104,10 @@ async function loadCalendarData(req) {
     lang,
     dir: isRtl(lang) ? 'rtl' : 'ltr',
     events,
+    resultTotal: allEvents.length,
+    pages,
+    page,
+    pagerContext: calendarContext,
     categories,
     audiences,
     eventCharacters,
@@ -100,6 +116,10 @@ async function loadCalendarData(req) {
     showClearFilters,
     clearFiltersUrl: buildClearFiltersUrl(req.tenant.slug, { lang, view }),
     base,
+    truncated,
+    timezone: req.tenantSettings.timezone,
+    calendarNow: Object.values(zonedParts(new Date(), req.tenantSettings.timezone)).join('T'),
+    eventsUrl: `${base}/calendar-events`,
   };
 }
 
@@ -124,6 +144,11 @@ router.get(
   }),
 );
 
+router.get('/calendar-events', asyncHandler(async (req, res) => {
+  const data = await loadCalendarData(req);
+  res.json({ events: data.events, truncated: data.truncated });
+}));
+
 router.get(
   '/events/:id',
   asyncHandler(async (req, res) => {
@@ -133,6 +158,8 @@ router.get(
     if (!event || event.status !== EVENT_STATUS.PUBLISHED) {
       return res.status(404).render('errors/404', { title: 'Not found' });
     }
+    const occurrence = eventService.selectOccurrence(event, req.query.occurrence, req.tenantSettings.timezone);
+    if (!occurrence) return res.status(404).render('errors/404', { title: 'Not found' });
     const fallback = [req.tenantSettings.defaultLanguage].filter((c) => c !== lang);
     const tr = resolveEventTranslation(event.translations, lang, fallback);
     const title = tr.title || event.titleIn(lang, fallback);
@@ -149,13 +176,13 @@ router.get(
       layout: 'layouts/public',
       lang,
       dir: isRtl(lang) ? 'rtl' : 'ltr',
-      event,
+      event: occurrence,
       content: tr,
       eventTitle: title,
       usedFallback,
       coverUrl,
       calendarBackUrl: buildCalendarBackUrl(req.tenant.slug, calendarContext),
-      icsUrl: `/c/${req.tenant.slug}/events/${event._id}/ics?lang=${lang}`,
+      icsUrl: `/c/${req.tenant.slug}/events/${event._id}/ics?lang=${lang}${req.query.occurrence ? `&occurrence=${occurrence.occurrenceDate}` : ''}`,
     });
   }),
 );
@@ -168,15 +195,19 @@ router.get(
     if (!event || event.status !== EVENT_STATUS.PUBLISHED) {
       return res.status(404).end();
     }
+    const occurrence = eventService.selectOccurrence(event, req.query.occurrence, req.tenantSettings.timezone);
+    if (!occurrence) return res.status(404).end();
     const fallback = [req.tenantSettings.defaultLanguage].filter((c) => c !== lang);
     const tr = resolveEventTranslation(event.translations, lang, fallback);
     const ics = buildEventIcs({
-      uid: `${event._id}@${req.tenant.slug}`,
+      uid: `${event._id}${req.query.occurrence ? '-' + occurrence.occurrenceDate : ''}@${req.tenant.slug}`,
       title: tr.title || event.titleIn(lang, fallback),
       description: stripHtml(tr.descriptionHtml || ''),
-      start: event.startAt,
-      end: event.endAt,
-      url: `${env.appBaseUrl}/c/${req.tenant.slug}/events/${event._id}`,
+      start: occurrence.startAt,
+      end: occurrence.endAt,
+      allDay: event.allDay,
+      timezone: event.timezone || req.tenantSettings.timezone,
+      url: `${env.appBaseUrl}/c/${req.tenant.slug}/events/${event._id}${req.query.occurrence ? '?occurrence=' + occurrence.occurrenceDate : ''}`,
     });
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="event-${event._id}.ics"`);

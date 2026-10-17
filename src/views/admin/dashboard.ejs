@@ -7,10 +7,10 @@
 </div>
 
 <div class="stat-grid">
-  <div class="stat"><div class="stat__num"><%= data.upcoming %></div><div class="stat__label"><%= t('dashboard.upcoming') %></div></div>
+  <div class="stat"><div class="stat__num"><%= data.upcomingTruncated ? '≥ ' : '' %><%= data.upcoming %></div><div class="stat__label"><%= t('dashboard.upcomingYear') %></div></div>
   <div class="stat"><div class="stat__num"><%= data.published %></div><div class="stat__label"><%= t('dashboard.published') %></div></div>
   <div class="stat"><div class="stat__num"><%= data.drafts %></div><div class="stat__label"><%= t('dashboard.drafts') %></div></div>
-  <div class="stat"><div class="stat__num"><%= data.thisMonth %></div><div class="stat__label"><%= t('dashboard.thisMonth') %></div></div>
+  <div class="stat"><div class="stat__num"><%= data.thisMonthTruncated ? '≥ ' : '' %><%= data.thisMonth %></div><div class="stat__label"><%= t('dashboard.thisMonth') %></div></div>
   <div class="stat"><div class="stat__num"><%= data.aiUsage %></div><div class="stat__label"><%= t('dashboard.aiUsage') %></div></div>
   <div class="stat"><div class="stat__num"><%= data.editorCount %></div><div class="stat__label"><%= t('dashboard.users') %></div></div>
 </div>
@@ -55,7 +55,7 @@
         <td><span class="pill pill--<%= ev.status==='published'?'green':(ev.status==='draft'?'amber':'gray') %>"><%= tStatus(ev.status) %></span></td>
         <td class="muted"><%= formatDate(ev.startAt, { withTime: true }) %></td>
         <td class="muted"><%= formatDate(ev.updatedAt) %></td>
-        <td><a class="btn btn--sm" href="/admin/<%= tenant.slug %>/events/<%= ev._id %>/edit"><%= t('common.edit') %></a></td>
+        <td><% if (tenantPermissions.tenantManage || tenantPermissions.eventsWrite) { %><a class="btn btn--sm" href="/admin/<%= tenant.slug %>/events/<%= ev._id %>/edit"><%= t('common.edit') %></a><% } %></td>
       </tr>
       <% }); %>
       <% if (!data.recentEvents.length) { %><tr><td colspan="5" class="muted"><%= t('events.noMatch') %></td></tr><% } %>

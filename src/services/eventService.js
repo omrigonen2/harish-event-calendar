@@ -12,6 +12,7 @@ import {
 } from '../lib/i18n.js';
 import { resolveTenantLanguages } from '../lib/tenantLanguages.js';
 import { normalizeRegistration } from '../lib/eventRegistration.js';
+import { localDateTime, normalizeRecurrence, expandOccurrences, zonedParts, addDays } from '../../public/js/recurrence.js';
 
 const SORTS = {
   newest: { createdAt: -1 },
@@ -36,7 +37,7 @@ function buildTranslationsMap(input = {}, languageCodes = LANGUAGE_CODES) {
 }
 
 // Build a Mongo query from filter params. `scopeUserId` restricts to one creator.
-export function buildQuery(tenantId, filters = {}, scopeUserId = null, supportedLanguages = LANGUAGE_CODES) {
+export function buildQuery(tenantId, filters = {}, scopeUserId = null, supportedLanguages = LANGUAGE_CODES, timezone = 'Asia/Jerusalem') {
   const query = { tenantId };
   if (scopeUserId) query.createdBy = scopeUserId;
   if (filters.status) query.status = filters.status;
@@ -49,8 +50,8 @@ export function buildQuery(tenantId, filters = {}, scopeUserId = null, supported
 
   if (filters.from || filters.to) {
     query.startAt = {};
-    if (filters.from) query.startAt.$gte = new Date(filters.from);
-    if (filters.to) query.startAt.$lte = new Date(`${filters.to}T23:59:59`);
+    if (filters.from) query.startAt.$gte = localDateTime(filters.from, '00:00', timezone);
+    if (filters.to) query.startAt.$lte = new Date(+localDateTime(addDays(filters.to, 1), '00:00', timezone) - 1);
   }
 
   if (filters.q) {
@@ -75,7 +76,7 @@ export async function listEvents(
   const { supportedLanguages } = tenantSettings
     ? resolveTenantLanguages(tenantSettings)
     : { supportedLanguages: LANGUAGE_CODES };
-  const query = buildQuery(tenantId, filters, scopeUserId, supportedLanguages);
+  const query = buildQuery(tenantId, filters, scopeUserId, supportedLanguages, tenantSettings?.timezone);
   const sortSpec = SORTS[sort] || SORTS.newest;
   const skip = (page - 1) * limit;
   const [items, total] = await Promise.all([
@@ -102,10 +103,9 @@ export async function getEvent(tenantId, id, scopeUserId = null) {
     .populate('eventCharacterIds', 'name');
 }
 
-function parseDateTime(date, time, allDay) {
+function parseDateTime(date, time, allDay, timezone) {
   if (!date) return null;
-  if (allDay || !time) return new Date(`${date}T00:00:00`);
-  return new Date(`${date}T${time}`);
+  return localDateTime(date, allDay || !time ? '00:00' : time, timezone);
 }
 
 function toArray(val) {
@@ -135,14 +135,24 @@ async function resolveCoverMediaId(tenantId, rawId, scopeUserId) {
   return id;
 }
 
-export function normalizeInput(body, supportedLanguages = LANGUAGE_CODES) {
+export function normalizeInput(body, supportedLanguages = LANGUAGE_CODES, timezone = 'Asia/Jerusalem') {
   const allDay = body.allDay === 'on' || body.allDay === true;
+  const startAt = parseDateTime(body.startDate, body.startTime, allDay, timezone);
+  const endAt = body.endDate ? parseDateTime(body.endDate, body.endTime, allDay, timezone) : null;
+  if ((endAt && (!startAt || endAt < startAt)) || (!startAt && body.recurrence && body.recurrence.frequency !== 'none')) {
+    const error = new Error('recurrence.invalidDates');
+    error.code = 'INVALID_RECURRENCE';
+    error.status = 400;
+    throw error;
+  }
   return {
     registration: normalizeRegistration(body),
     translations: buildTranslationsMap(body.translations, supportedLanguages),
-    startAt: parseDateTime(body.startDate, body.startTime, allDay),
-    endAt: body.endDate ? parseDateTime(body.endDate, body.endTime, allDay) : null,
+    startAt,
+    endAt,
     allDay,
+    timezone,
+    recurrence: normalizeRecurrence(body.recurrence, startAt, timezone),
     categoryIds: normalizeObjectIdArray(body.categoryIds),
     audienceIds: normalizeObjectIdArray(body.audienceIds),
     eventCharacterIds: normalizeObjectIdArray(body.eventCharacterIds),
@@ -237,7 +247,7 @@ export async function createEvent(
   scopeUserId = null,
 ) {
   const { supportedLanguages } = resolveTenantLanguages(tenantSettings);
-  const data = normalizeInput(body, supportedLanguages);
+  const data = normalizeInput(body, supportedLanguages, tenantSettings?.timezone || 'Asia/Jerusalem');
   if (!data.startAt) throw new Error('Start date is required');
   data.coverMediaId = await resolveCoverMediaId(tenantId, body.coverMediaId, scopeUserId);
   const { translations, ...rest } = data;
@@ -265,7 +275,10 @@ export async function updateEvent(
   const { supportedLanguages } = resolveTenantLanguages(tenantSettings);
   const event = await getEvent(tenantId, id, scopeUserId);
   if (!event) return null;
-  const data = normalizeInput(body, supportedLanguages);
+  const data = normalizeInput(body, supportedLanguages, event.recurrence?.timezone || event.timezone || tenantSettings?.timezone || 'Asia/Jerusalem');
+  // Older API clients may not know about recurrence. Omission preserves it;
+  // the form/API can explicitly disable a series with frequency: 'none'.
+  if (body.recurrence === undefined) data.recurrence = normalizeRecurrence(event.recurrence, data.startAt, data.timezone);
   if (!data.startAt) throw new Error('Start date is required');
   data.coverMediaId = await resolveCoverMediaId(tenantId, body.coverMediaId, scopeUserId);
   applySupportedEventTranslations(event, data.translations, supportedLanguages);
@@ -291,6 +304,50 @@ export async function deleteEvent(tenantId, id, scopeUserId = null) {
   const query = { _id: id, tenantId };
   if (scopeUserId) query.createdBy = scopeUserId;
   return Event.deleteOne(query);
+}
+
+export function occurrenceWindow(filters = {}, timezone = 'Asia/Jerusalem') {
+  const today = zonedParts(new Date(), timezone).date;
+  const fromDate = filters.from || today;
+  const toDate = filters.to || addDays(fromDate, 366);
+  const from = localDateTime(fromDate, '00:00', timezone);
+  const to = new Date(+localDateTime(addDays(toDate, 1), '00:00', timezone) - 1);
+  if (to < from || to - from > 86400000 * 1096) {
+    const error = new Error('recurrence.invalidRange');
+    error.code = 'INVALID_RECURRENCE'; error.status = 400; throw error;
+  }
+  return { from, to };
+}
+
+// Public occurrence queries retain all metadata/creator/tenant constraints.
+// Dates apply to occurrences rather than the series' original start date.
+export async function listOccurrences(tenantId, { filters = {}, scopeUserId = null, tenantSettings = null, limit = 2000 } = {}) {
+  const { from, to } = occurrenceWindow(filters, tenantSettings?.timezone);
+  const { supportedLanguages } = resolveTenantLanguages(tenantSettings || {});
+  const query = buildQuery(tenantId, { ...filters, from: undefined, to: undefined }, scopeUserId, supportedLanguages);
+  query.$and = [{ startAt: { $lte: to } }, { $or: [
+    { 'recurrence.frequency': { $in: ['daily', 'weekly', 'monthly'] } },
+    { startAt: { $gte: from } }, { endAt: { $gte: from } },
+  ] }];
+  const events = await Event.find(query).sort({ startAt: 1 })
+    .populate('categoryIds', 'name color').populate('audienceIds', 'name').populate('eventCharacterIds', 'name').lean();
+  let occurrences = [];
+  let truncated = false;
+  for (const event of events) {
+    const zonedEvent = { ...event, timezone: event.recurrence?.timezone || event.timezone || tenantSettings?.timezone || 'Asia/Jerusalem' };
+    occurrences.push(...expandOccurrences(zonedEvent, { from, to, limit: limit + 1 }));
+    occurrences.sort((a, b) => a.startAt - b.startAt || String(a._id).localeCompare(String(b._id)));
+    if (occurrences.length > limit) { truncated = true; occurrences = occurrences.slice(0, limit); }
+  }
+  return { items: occurrences, truncated, from, to };
+}
+
+export function selectOccurrence(event, date, timezone = 'Asia/Jerusalem') {
+  const zone = event.recurrence?.timezone || event.timezone || timezone;
+  const plain = event.toObject ? event.toObject() : event;
+  if (!date) return { ...plain, timezone: zone };
+  const { from, to } = occurrenceWindow({ from: date, to: date }, zone);
+  return expandOccurrences({ ...plain, timezone: zone }, { from, to }).find((item) => item.occurrenceDate === date) || null;
 }
 
 // Fraction of supported languages that have a title (0..1).

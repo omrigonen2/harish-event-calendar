@@ -12,7 +12,7 @@
   <% } %>
 
   <div class="event-detail__meta">
-    <span>🗓️ <%= formatDate(event.startAt, { withTime: true }) %><% if (event.endAt) { %> – <%= formatDate(event.endAt, { withTime: true }) %><% } %></span>
+    <span>🗓️ <%= formatDate(event.startAt, { withTime: !event.allDay, timezone: event.timezone }) %><% if (event.endAt) { %> – <%= formatDate(event.endAt, { withTime: !event.allDay, timezone: event.timezone }) %><% } %></span>
     <span><%= event.pricing.isFree ? '🎟️ ' + t('events.free') : ('💰 ' + event.pricing.price + ' ' + event.pricing.currency) %></span>
     <% if (event.eventCharacterIds && event.eventCharacterIds.length) { %>
       <span class="event-detail__character">
@@ -23,6 +23,7 @@
       </span>
     <% } %>
   </div>
+  <% if (event.recurrence) { %><p class="event-series"><span class="repeat-badge">↻ <%= t('recurrence.badge') %></span> <%= recurrenceSummary(event.recurrence) %></p><% } %>
 
   <% if (event.categoryIds && event.categoryIds.length) { %>
   <div class="chips">

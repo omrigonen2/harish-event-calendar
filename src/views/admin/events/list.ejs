@@ -21,48 +21,50 @@
   </div>
 </div>
 
+<nav class="status-tabs" aria-label="<%= t('table.status') %>"><% ['', 'draft', 'published', 'archived'].forEach(function(status){ %><a href="?<%= new URLSearchParams({ ...query, status, page: 1 }).toString() %>" <%- (filters.status || '') === status ? 'aria-current="page"' : '' %>><%= status ? tStatus(status) : t('events.anyStatus') %></a><% }); %></nav>
+
 <form class="filters card" method="get" action="<%= b %>/events">
-  <input type="search" name="q" value="<%= filters.q || '' %>" placeholder="<%= t('events.search') %>">
-  <select name="status">
+  <input type="search" name="q" aria-label="<%= t('events.search') %>" value="<%= filters.q || '' %>" placeholder="<%= t('events.search') %>">
+  <select name="status" aria-label="<%= t('table.status') %>">
     <option value=""><%= t('events.anyStatus') %></option>
     <% ['draft','published','archived'].forEach(function(s){ %>
       <option value="<%= s %>" <%= filters.status===s?'selected':'' %>><%= tStatus(s) %></option>
     <% }); %>
   </select>
-  <select name="category">
+  <select name="category" aria-label="<%= t('events.categories') %>">
     <option value=""><%= t('events.anyCategory') %></option>
     <% categories.forEach(function(c){ %>
       <option value="<%= c._id %>" <%= String(filters.category)===String(c._id)?'selected':'' %>><%= i18n(c.name, lang) %></option>
     <% }); %>
   </select>
-  <select name="audience">
+  <select name="audience" aria-label="<%= t('events.audiences') %>">
     <option value=""><%= t('events.anyAudience') %></option>
     <% audiences.forEach(function(a){ %>
       <option value="<%= a._id %>" <%= String(filters.audience)===String(a._id)?'selected':'' %>><%= i18n(a.name, lang) %></option>
     <% }); %>
   </select>
-  <select name="character">
+  <select name="character" aria-label="<%= t('events.eventCharacters') %>">
     <option value=""><%= t('events.anyEventCharacter') %></option>
     <% (eventCharacters || []).forEach(function(c){ %>
       <option value="<%= c._id %>" <%= String(filters.character)===String(c._id)?'selected':'' %>><%= i18n(c.name, lang) %></option>
     <% }); %>
   </select>
   <% if (users && users.length) { %>
-  <select name="creator">
+  <select name="creator" aria-label="<%= t('table.creator') %>">
     <option value=""><%= t('events.anyCreator') %></option>
     <% users.forEach(function(u){ %>
       <option value="<%= u._id %>" <%= String(filters.creator)===String(u._id)?'selected':'' %>><%= u.email %></option>
     <% }); %>
   </select>
   <% } %>
-  <select name="price">
+  <select name="price" aria-label="<%= t('events.pricing') %>">
     <option value=""><%= t('events.anyPrice') %></option>
     <option value="free" <%= filters.price==='free'?'selected':'' %>><%= t('events.free') %></option>
     <option value="paid" <%= filters.price==='paid'?'selected':'' %>><%= t('events.paid') %></option>
   </select>
   <input type="date" name="from" value="<%= filters.from || '' %>" title="<%= t('events.fromDate') %>">
   <input type="date" name="to" value="<%= filters.to || '' %>" title="<%= t('events.toDate') %>">
-  <select name="sort">
+  <select name="sort" aria-label="<%= t('sort.newest') %>">
     <% ['newest','oldest','upcoming','alphabetical','updated'].forEach(function(s){ %>
       <option value="<%= s %>" <%= sort===s?'selected':'' %>><%= tSort(s) %></option>
     <% }); %>
@@ -72,6 +74,7 @@
 </form>
 
 <div class="card">
+  <div class="events-results"><p><%= t('ui.results', { count: result.total }) %></p><span class="muted sm"><%= t('recurrence.seriesHelp') %></span></div>
   <table class="table table--events">
     <thead><tr><th><%= t('table.title') %></th><th><%= t('table.status') %></th><th><%= t('table.start') %></th><th><%= t('table.languages') %></th><th><%= t('table.creator') %></th><th></th></tr></thead>
     <tbody>
@@ -79,12 +82,13 @@
            const supported = tenantSettings.supportedLanguages || [];
            const missing = eventService.missingLanguages(ev, supported); %>
       <tr>
-        <td data-label="<%= t('table.title') %>">
+        <td data-label="<%= t('table.title') %>"><div class="event-title-cell">
           <% if (canWrite) { %><a href="<%= b %>/events/<%= ev._id %>/edit"><% } else { %><span><% } %>
             <% const tr = ev.translations && (ev.translations[lang] || Object.values(ev.translations)[0]); %>
             <%= (tr && tr.title) ? tr.title : t('public.untitled') %>
           <% if (canWrite) { %></a><% } else { %></span><% } %>
-        </td>
+          <% if (ev.recurrence) { %><span class="repeat-badge" title="<%= recurrenceSummary(ev.recurrence) %>">↻ <%= t('recurrence.badge') %></span><% } %>
+        </div></td>
         <td data-label="<%= t('table.status') %>"><span class="pill pill--<%= ev.status==='published'?'green':(ev.status==='draft'?'amber':'gray') %>"><%= tStatus(ev.status) %></span></td>
         <td data-label="<%= t('table.start') %>" class="muted"><%= formatDate(ev.startAt, { withTime: true }) %></td>
         <td data-label="<%= t('table.languages') %>">
@@ -113,8 +117,8 @@
           </form>
           <% } %>
           <% } %>
-          <% if (canWrite) { %>
-          <form method="post" action="<%= b %>/events/<%= ev._id %>/delete" class="inline" onsubmit="return confirm('<%= t('events.deleteConfirm') %>')">
+          <% if (canWrite && (perms.tenantManage || perms.eventsScopeAll || ev.status === 'draft')) { %>
+          <form method="post" action="<%= b %>/events/<%= ev._id %>/delete" class="inline" data-confirm="<%= t(ev.recurrence ? 'recurrence.deleteConfirm' : 'events.deleteConfirm') %>">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <button class="btn btn--sm btn--danger" type="submit"><%= t('common.delete') %></button>
           </form>

@@ -4,6 +4,12 @@ Completed on 2026-10-03. Codex project instructions now live in
 [AGENTS.md](../AGENTS.md), with implementation navigation in
 [project-map.md](project-map.md).
 
+The October 17 local update adds recurring events as one stored series with
+on-demand occurrences, preserves local times across DST and improves the shared
+interface/editor. Series edits/status/deletion affect every occurrence; skip
+dates cancel individual dates. See [recurrence and UI](recurrence-and-ui.md).
+The user authorized publication and production verification on 2026-10-17.
+
 The October 11 update adds SendGrid provider selection and tenant-manager direct
 creation of new accounts. Existing global accounts retain their credentials and
 use invitations; reset actions are tenant-scoped. See
