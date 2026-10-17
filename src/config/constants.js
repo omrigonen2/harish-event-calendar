@@ -88,6 +88,7 @@ export const AUDIT_ACTIONS = {
   AI_CONFIG_CHANGED: 'ai_config.changed',
   TENANT_CREATED: 'tenant.created',
   TENANT_SUSPENDED: 'tenant.suspended',
+  TENANT_DELETED: 'tenant.deleted',
   MEDIA_UPLOADED: 'media.uploaded',
   MEDIA_ASPECT_FIXED: 'media.aspect_fixed',
   MEDIA_DELETED: 'media.deleted',

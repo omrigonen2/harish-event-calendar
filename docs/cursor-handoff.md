@@ -10,6 +10,10 @@ interface/editor. Series edits/status/deletion affect every occurrence; skip
 dates cancel individual dates. See [recurrence and UI](recurrence-and-ui.md).
 The user authorized publication and production verification on 2026-10-17.
 
+The subsequent October 17 update adds free advance-registration labels, a separate
+external event-page URL, and super-admin deletion of confirmed empty suspended
+calendars. See [behavior and cleanup safeguards](registration-and-calendar-cleanup.md).
+
 The October 11 update adds SendGrid provider selection and tenant-manager direct
 creation of new accounts. Existing global accounts retain their credentials and
 use invitations; reset actions are tenant-scoped. See

@@ -14,12 +14,13 @@ export function buildMarketingMessages({
       ? new Date(event.startAt).toLocaleString(locale, { timeZone: timezone }) : '';
     const registration = isWebUrl(event.registration?.url)
       ? `${event.registration.type === 'purchase' ? 'Purchase' : 'Registration'} URL: ${event.registration.url}` : '';
-    const price = event.pricing?.isFree ? 'Free entry' : event.pricing
+    const eventPage = isWebUrl(event.eventPageUrl) ? `Event information page URL: ${event.eventPageUrl}` : '';
+    const price = event.pricing?.isFree ? (event.pricing.requiresRegistration ? 'Free entry; advance registration required' : 'Free entry') : event.pricing
       ? `Price: ${event.pricing.price} ${event.pricing.currency}` : '';
     return [
       `Title: ${tr.title}`, `Date/time (${timezone}): ${when}`,
       `Description: ${stripHtml(tr.descriptionHtml).slice(0, 1500)}`,
-      price, registration, `Status: ${event.status || 'draft'}`,
+      price, registration, eventPage, `Status: ${event.status || 'draft'}`,
     ].filter(Boolean).join('\n');
   }).join('\n\n');
   return {
@@ -39,7 +40,7 @@ ${calendarLink ? `Include this exact public event/calendar URL as a call to acti
 Events to promote (source material):
 ${eventSummaries}
 
-Include the supplied purchase/registration link when present. Keep platform conventions
+Include the supplied purchase/registration and event information page links when present. Keep platform conventions
 (length, hashtags, emojis where suitable). Return only the ready-to-copy message.`,
   };
 }

@@ -1019,6 +1019,18 @@ const he = {
 };
 
 Object.assign(en, {
+  'events.freeRegistration': 'Free with advance registration',
+  'events.freeRegistrationHelp': 'Entry is free, but advance registration is required. You can add a registration link below.',
+  'events.eventPageUrl': 'Event information page link',
+  'events.eventPageHelp': 'Optional link to an external event page. Displayed separately from registration or ticket purchase.',
+  'events.invalidEventPageUrl': 'Enter a valid event page link beginning with https:// or http://.',
+  'public.eventPage': 'Event information page',
+  'platform.deleteEmpty': 'Delete empty calendar',
+  'platform.deleteEmptyHelp': 'Only an empty, suspended calendar can be deleted. Type its slug to confirm. Audit history is retained.',
+  'platform.confirmSlug': 'Calendar slug to confirm deletion',
+  'platform.deleteEmptyConfirm': 'Permanently delete this empty, suspended calendar and its settings?',
+  'platform.deleteEmptySuccess': 'The empty calendar and its settings were deleted.',
+  'platform.deleteEmptyDenied': 'Deletion refused: the calendar must be suspended and contain no events, users, media or other content. Verify its slug.',
   'dashboard.upcomingYear': 'Occurrences in the coming year',
   'recurrence.title': 'Repeating event', 'recurrence.help': 'Choose a schedule and preview the next dates before saving.',
   'recurrence.alignStart': 'Use the next matching date',
@@ -1065,6 +1077,18 @@ Object.assign(en, {
   'ui.image': 'Event image', 'ui.close': 'Close', 'ui.dayView': 'View events for this day',
 });
 Object.assign(he, {
+  'events.freeRegistration': 'ללא עלות, ברישום מראש',
+  'events.freeRegistrationHelp': 'הכניסה ללא עלות, אך נדרש רישום מראש. ניתן להוסיף קישור להרשמה בהמשך.',
+  'events.eventPageUrl': 'קישור לדף האירוע',
+  'events.eventPageHelp': 'קישור אופציונלי לעמוד מידע חיצוני על האירוע. יוצג בנפרד מקישור הרשמה או רכישת כרטיסים.',
+  'events.invalidEventPageUrl': 'יש להזין קישור תקין לדף האירוע שמתחיל ב־https:// או http://.',
+  'public.eventPage': 'לדף האירוע',
+  'platform.deleteEmpty': 'מחיקת לוח ריק',
+  'platform.deleteEmptyHelp': 'ניתן למחוק רק לוח ריק ומושבת. הקלידו את מזהה הלוח לאישור. היסטוריית הביקורת נשמרת.',
+  'platform.confirmSlug': 'מזהה הלוח לאישור המחיקה',
+  'platform.deleteEmptyConfirm': 'למחוק לצמיתות את הלוח הריק והמושבת ואת ההגדרות שלו?',
+  'platform.deleteEmptySuccess': 'הלוח הריק וההגדרות שלו נמחקו.',
+  'platform.deleteEmptyDenied': 'המחיקה לא בוצעה: הלוח חייב להיות מושבת וללא אירועים, משתמשים, מדיה או תוכן אחר. יש לוודא שמזהה הלוח תואם.',
   'dashboard.upcomingYear': 'מועדים בשנה הקרובה',
   'recurrence.title': 'אירוע חוזר', 'recurrence.help': 'מגדירים חזרה ורואים את המועדים הבאים לפני השמירה.',
   'recurrence.alignStart': 'התאמת ההתחלה למועד הבא',

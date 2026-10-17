@@ -108,6 +108,7 @@
         const wrap = document.createElement('div'); wrap.className = 'fc-event-custom';
         if (arg.timeText) { const time = document.createElement('span'); time.className = 'fc-event-time'; time.textContent = arg.timeText + ' '; wrap.append(time); }
         if (meta?.characters?.length) { const badge = document.createElement('span'); badge.className = 'fc-event-character'; badge.textContent = meta.characters.join(' · '); wrap.append(badge); }
+        if (meta?.isFree && meta?.requiresRegistration) { const badge = document.createElement('span'); badge.className = 'fc-event-character'; badge.textContent = t('events.freeRegistration'); wrap.append(badge); }
         const title = document.createElement('span'); title.className = 'fc-event-title'; title.textContent = (meta?.recurring ? '↻ ' : '') + arg.event.title; wrap.append(title);
         return { domNodes: [wrap] };
       },

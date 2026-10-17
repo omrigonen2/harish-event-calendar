@@ -55,6 +55,7 @@ const eventSchema = new Schema(
 
     pricing: {
       isFree: { type: Boolean, default: true },
+      requiresRegistration: { type: Boolean, default: false },
       price: { type: Number, default: 0 },
       currency: { type: String, default: 'ILS' },
     },
@@ -63,6 +64,7 @@ const eventSchema = new Schema(
       type: { type: String, enum: ['', 'registration', 'purchase'], default: '' },
       url: { type: String, default: '', maxlength: 2048, validate: (value) => !value || isWebUrl(value) },
     },
+    eventPageUrl: { type: String, default: '', maxlength: 2048, validate: (value) => !value || isWebUrl(value) },
 
     coverMediaId: { type: Schema.Types.ObjectId, ref: 'MediaAsset', default: null },
     galleryMediaIds: [{ type: Schema.Types.ObjectId, ref: 'MediaAsset' }],

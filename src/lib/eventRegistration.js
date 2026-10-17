@@ -21,3 +21,14 @@ export function normalizeRegistration(body = {}) {
   }
   return { type, url };
 }
+
+export function normalizeEventPageUrl(value) {
+  const url = String(value ?? '').trim();
+  if (url && !isWebUrl(url)) {
+    const error = new Error('The event page link must be a valid HTTP(S) URL.');
+    error.status = 400;
+    error.code = 'INVALID_EVENT_PAGE_URL';
+    throw error;
+  }
+  return url;
+}

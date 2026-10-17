@@ -57,6 +57,7 @@ installed, but CSP and COEP are currently disabled in `src/app.js`.
 | Permission enforcement | `src/lib/permissions.js`, `src/middleware/requireRole.js`, `resolveTenant.js` | `User.js`, `src/views/partials/admin-nav.ejs` |
 | Event CRUD and filters | `src/routes/web/admin/events.js`, `src/services/eventService.js` | `src/models/Event.js`, `src/views/admin/events`, `public/js/event-form.js` |
 | Recurring events and local time | `public/js/recurrence.js`, occurrence helpers in `eventService.js` | `public/js/recurrence-form.js`, `admin/events/recurrence.ejs`, [usage and verification](recurrence-and-ui.md) |
+| Free advance registration / event links / empty calendar deletion | `eventRegistration.js`, `eventService.js`, `tenantDeletionService.js` | [Behavior and safeguards](registration-and-calendar-cleanup.md) |
 | Taxonomies | `src/routes/web/admin/taxonomy.js`, `src/services/taxonomyService.js` | Category/Audience/EventCharacter models, `taxonomy-manager.ejs`, `public/js/admin.js` |
 | Media and AI aspect edit | `src/routes/web/admin/media.js`, `src/services/mediaService.js` | `MediaAsset.js`, `eventCover.js`, `eventCoverAspect.js`, `public/js/media-aspect.js` |
 | AI translation / marketing | `src/routes/web/admin/ai.js`, `src/services/aiService.js` | `src/lib/openai.js`, event form, `src/views/admin/marketing.ejs` |

@@ -147,6 +147,8 @@ summary { cursor: pointer; min-height: 44px; display: list-item; align-content: 
 .event-title-cell { display: grid; gap: 8px; justify-items: start; }
 .events-results { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
 .events-results p { margin: 0; color: var(--muted); font-size: .85rem; }
+.tenant-delete { max-width: 320px; }
+.tenant-delete > form { margin-block-start: 8px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
 .status-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
 .status-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border-radius: 10px; color: var(--muted); border: 1px solid transparent; }
 .status-tabs a[aria-current=page] { background: #fff; color: var(--brand-primary); border-color: var(--border); font-weight: 700; box-shadow: var(--shadow); }

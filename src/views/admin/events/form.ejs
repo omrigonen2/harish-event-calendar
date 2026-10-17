@@ -72,12 +72,15 @@
         <div class="output-actions"><button type="button" class="btn btn--ghost btn--sm" data-picker="cover" data-url="<%= b %>/media/picker"><%= t('events.chooseImage') %></button><button type="button" class="btn btn--ghost btn--sm" id="clearCover"><%= t('events.clearImage') %></button></div>
       </section>
       <section class="card"><h2 class="card__title"><%= t('events.pricing') %></h2>
-        <% const free = submitted ? submitted.pricingType !== 'paid' : !event || event.pricing.isFree; %>
-        <div class="choice-row"><label class="check"><input type="radio" name="pricingType" value="free" <%= free ? 'checked' : '' %>> <%= t('events.free') %></label><label class="check"><input type="radio" name="pricingType" value="paid" <%= !free ? 'checked' : '' %>> <%= t('events.paid') %></label></div>
+        <% const priceType = submitted ? submitted.pricingType || 'free' : !event || event.pricing.isFree ? (event?.pricing.requiresRegistration ? 'free_registration' : 'free') : 'paid'; %>
+        <div class="choice-row"><% ['free', 'free_registration', 'paid'].forEach(function(type){ %><label class="check"><input type="radio" name="pricingType" value="<%= type %>" <%= priceType === type ? 'checked' : '' %>> <%= t(type === 'free_registration' ? 'events.freeRegistration' : 'events.' + type) %></label><% }); %></div>
+        <p class="muted sm" id="advanceRegistrationHelp"><%= t('events.freeRegistrationHelp') %></p>
         <div class="form--row" id="pricingFields"><label class="field"><span><%= t('events.price') %></span><input type="number" name="price" min="0" step="0.01" value="<%= value('price', event?.pricing.price || 0) %>"></label><label class="field"><span><%= t('events.currency') %></span><input type="text" name="currency" value="<%= value('currency', event?.pricing.currency || 'ILS') %>"></label></div>
         <hr class="section-divider"><h3><%= t('events.registration') %></h3><p class="muted sm"><%= t('events.registrationHelp') %></p>
         <label class="field"><span><%= t('events.registrationType') %></span><select name="registrationType" id="registrationType" aria-controls="registrationLinkField"><% ['', 'registration', 'purchase'].forEach(function(type){ %><option value="<%= type %>" <%= value('registrationType', event?.registration?.type || '') === type ? 'selected' : '' %>><%= t(`events.registrationType.${type || 'none'}`) %></option><% }); %></select></label>
         <label class="field" id="registrationLinkField"><span><%= t('events.registrationUrl') %></span><input type="url" name="registrationUrl" id="registrationUrl" dir="ltr" maxlength="2048" placeholder="https://…" value="<%= value('registrationUrl', event?.registration?.url || '') %>"></label>
+        <hr class="section-divider">
+        <label class="field"><span><%= t('events.eventPageUrl') %></span><input type="url" name="eventPageUrl" id="eventPageUrl" dir="ltr" maxlength="2048" placeholder="https://…" value="<%= value('eventPageUrl', event?.eventPageUrl || '') %>" aria-describedby="eventPageHelp"><small class="muted" id="eventPageHelp"><%= t('events.eventPageHelp') %></small></label>
       </section>
       <section class="card taxonomy-choices">
         <% [{ key: 'categoryIds', title: 'categories', items: categories, empty: 'noCategories' }, { key: 'audienceIds', title: 'audiences', items: audiences, empty: 'noAudiences' }, { key: 'eventCharacterIds', title: 'eventCharacters', items: eventCharacters || [], empty: 'noEventCharacters' }].forEach(function(group){ %>

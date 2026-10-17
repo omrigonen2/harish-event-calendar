@@ -87,6 +87,7 @@ async function loadCalendarData(req) {
       coverMediaId: ev.coverMediaId,
       excerpt: stripHtml(tr.descriptionHtml || '').slice(0, 160),
       isFree: ev.pricing?.isFree,
+      requiresRegistration: ev.pricing?.requiresRegistration || false,
       price: ev.pricing?.price,
       currency: ev.pricing?.currency,
       recurring: Boolean(ev.recurrence),

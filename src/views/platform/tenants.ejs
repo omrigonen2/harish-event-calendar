@@ -41,6 +41,17 @@
             <input type="hidden" name="status" value="<%= ten.status === 'active' ? 'suspended' : 'active' %>">
             <button class="btn btn--sm btn--ghost" type="submit"><%= ten.status === 'active' ? t('platform.suspend') : t('platform.activate') %></button>
           </form>
+          <% if (ten.status === 'suspended') { %>
+          <details class="tenant-delete">
+            <summary class="btn btn--sm btn--danger"><%= t('platform.deleteEmpty') %></summary>
+            <form method="post" action="/platform/tenants/<%= ten._id %>/delete" class="form" data-confirm="<%= t('platform.deleteEmptyConfirm') %>">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <p class="muted sm"><%= t('platform.deleteEmptyHelp') %></p>
+              <label class="field"><span><%= t('platform.confirmSlug') %></span><input type="text" name="confirmSlug" required autocomplete="off" dir="ltr" placeholder="<%= ten.slug %>"></label>
+              <button type="submit" class="btn btn--danger"><%= t('platform.deleteEmpty') %></button>
+            </form>
+          </details>
+          <% } %>
         </td>
       </tr>
       <% }); %>

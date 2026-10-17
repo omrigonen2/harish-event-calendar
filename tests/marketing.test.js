@@ -62,3 +62,14 @@ test('fixed footer preserves exact content and is appended only once', () => {
   assert.equal(appendMarketingFooter(result, footer), result);
   assert.equal(appendMarketingFooter(' message ', ''), 'message');
 });
+
+test('free advance registration and the event page link are distinct marketing facts', () => {
+  const { user } = buildMarketingMessages({ events: [{ translations: { he: { title: 'אירוע' } },
+    pricing: { isFree: true, requiresRegistration: true }, eventPageUrl: 'https://culture.example/details',
+    registration: { type: 'registration', url: 'https://signup.example/register' } }], language: 'he', platform: 'whatsapp' });
+  assert.match(user, /Free entry; advance registration required/);
+  assert.match(user, /Event information page URL: https:\/\/culture.example\/details/);
+  assert.match(user, /Registration URL: https:\/\/signup.example\/register/);
+  const paid = normalizeInput({ startDate: '2026-10-25', pricingType: 'paid', requiresRegistration: true, price: 35 });
+  assert.equal(paid.pricing.isFree, false); assert.equal(paid.pricing.requiresRegistration, false); assert.equal(paid.pricing.price, 35);
+});

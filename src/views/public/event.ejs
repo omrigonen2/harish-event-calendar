@@ -13,7 +13,7 @@
 
   <div class="event-detail__meta">
     <span>🗓️ <%= formatDate(event.startAt, { withTime: !event.allDay, timezone: event.timezone }) %><% if (event.endAt) { %> – <%= formatDate(event.endAt, { withTime: !event.allDay, timezone: event.timezone }) %><% } %></span>
-    <span><%= event.pricing.isFree ? '🎟️ ' + t('events.free') : ('💰 ' + event.pricing.price + ' ' + event.pricing.currency) %></span>
+    <span><%= event.pricing.isFree ? '🎟️ ' + t(event.pricing.requiresRegistration ? 'events.freeRegistration' : 'events.free') : ('💰 ' + event.pricing.price + ' ' + event.pricing.currency) %></span>
     <% if (event.eventCharacterIds && event.eventCharacterIds.length) { %>
       <span class="event-detail__character">
         <span class="event-detail__character-label"><%= t('public.eventCharacter') %>:</span>
@@ -42,6 +42,7 @@
   </div>
 
   <div class="event-detail__actions">
+    <% if (event.eventPageUrl) { %><a class="btn btn--ghost event-page-link" href="<%= event.eventPageUrl %>" target="_blank" rel="noopener noreferrer"><%= t('public.eventPage') %> <span aria-hidden="true">↗</span></a><% } %>
     <% if (event.registration?.url && ['purchase', 'registration'].includes(event.registration.type)) { %>
     <a class="btn btn--primary event-registration" href="<%= event.registration.url %>" target="_blank" rel="noopener noreferrer"><%= t(event.registration.type === 'purchase' ? 'public.purchase' : 'public.register') %> <span aria-hidden="true">↗</span></a>
     <% } %>

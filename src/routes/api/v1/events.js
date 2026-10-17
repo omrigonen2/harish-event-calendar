@@ -33,6 +33,7 @@ function serialize(ev) {
     eventCharacterIds: (ev.eventCharacterIds || []).map((c) => (c._id ? String(c._id) : String(c))),
     pricing: ev.pricing,
     registration: ev.registration || { type: '', url: '' },
+    eventPageUrl: ev.eventPageUrl || '',
     coverMediaId: ev.coverMediaId,
     createdAt: ev.createdAt,
     updatedAt: ev.updatedAt,

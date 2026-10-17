@@ -11,7 +11,7 @@ import {
   applyEventTranslations,
 } from '../lib/i18n.js';
 import { resolveTenantLanguages } from '../lib/tenantLanguages.js';
-import { normalizeRegistration } from '../lib/eventRegistration.js';
+import { normalizeRegistration, normalizeEventPageUrl } from '../lib/eventRegistration.js';
 import { localDateTime, normalizeRecurrence, expandOccurrences, zonedParts, addDays } from '../../public/js/recurrence.js';
 
 const SORTS = {
@@ -137,6 +137,10 @@ async function resolveCoverMediaId(tenantId, rawId, scopeUserId) {
 
 export function normalizeInput(body, supportedLanguages = LANGUAGE_CODES, timezone = 'Asia/Jerusalem') {
   const allDay = body.allDay === 'on' || body.allDay === true;
+  const isFree = body.pricingType ? ['free', 'free_registration'].includes(body.pricingType)
+    : body.isFree === 'on' || body.isFree === true || body.pricing?.isFree === true;
+  const requiresRegistration = body.pricingType ? body.pricingType === 'free_registration'
+    : body.pricing?.requiresRegistration === true || body.requiresRegistration === true || body.requiresRegistration === 'on';
   const startAt = parseDateTime(body.startDate, body.startTime, allDay, timezone);
   const endAt = body.endDate ? parseDateTime(body.endDate, body.endTime, allDay, timezone) : null;
   if ((endAt && (!startAt || endAt < startAt)) || (!startAt && body.recurrence && body.recurrence.frequency !== 'none')) {
@@ -147,6 +151,7 @@ export function normalizeInput(body, supportedLanguages = LANGUAGE_CODES, timezo
   }
   return {
     registration: normalizeRegistration(body),
+    eventPageUrl: normalizeEventPageUrl(body.eventPageUrl),
     translations: buildTranslationsMap(body.translations, supportedLanguages),
     startAt,
     endAt,
@@ -157,9 +162,10 @@ export function normalizeInput(body, supportedLanguages = LANGUAGE_CODES, timezo
     audienceIds: normalizeObjectIdArray(body.audienceIds),
     eventCharacterIds: normalizeObjectIdArray(body.eventCharacterIds),
     pricing: {
-      isFree: body.isFree === 'on' || body.isFree === true || body.pricingType === 'free',
-      price: Number(body.price) || 0,
-      currency: body.currency || 'ILS',
+      isFree,
+      requiresRegistration: isFree && requiresRegistration,
+      price: isFree ? 0 : Number(body.price ?? body.pricing?.price) || 0,
+      currency: body.currency || body.pricing?.currency || 'ILS',
     },
     coverMediaId: normalizeObjectId(body.coverMediaId),
     galleryMediaIds: normalizeObjectIdArray(body.galleryMediaIds),
@@ -279,6 +285,10 @@ export async function updateEvent(
   // Older API clients may not know about recurrence. Omission preserves it;
   // the form/API can explicitly disable a series with frequency: 'none'.
   if (body.recurrence === undefined) data.recurrence = normalizeRecurrence(event.recurrence, data.startAt, data.timezone);
+  if (body.eventPageUrl === undefined) data.eventPageUrl = event.eventPageUrl || '';
+  if (body.pricingType === undefined && body.requiresRegistration === undefined && body.pricing?.requiresRegistration === undefined) {
+    data.pricing.requiresRegistration = data.pricing.isFree && Boolean(event.pricing?.requiresRegistration);
+  }
   if (!data.startAt) throw new Error('Start date is required');
   data.coverMediaId = await resolveCoverMediaId(tenantId, body.coverMediaId, scopeUserId);
   applySupportedEventTranslations(event, data.translations, supportedLanguages);

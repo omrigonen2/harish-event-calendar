@@ -150,3 +150,42 @@ test('legacy events without stored timezone fall back to the trusted tenant time
   assert.equal(selectOccurrence(state.events[0], undefined, settings.timezone).timezone, settings.timezone);
   assert.equal((await request(`/c/harish/events/${ids.series}`)).status, 200);
 });
+
+test('free advance-registration events persist both independent links and display them publicly', async () => {
+  const body = { ...input(), pricingType: 'free_registration', price: 99,
+    registrationType: 'registration', registrationUrl: 'https://signup.example/register', eventPageUrl: 'https://culture.example/details' };
+  const response = await request('/api/events', 'writer', body);
+  assert.equal(response.status, 201); const { data } = await response.json();
+  assert.equal(data.pricing.isFree, true); assert.equal(data.pricing.requiresRegistration, true); assert.equal(data.pricing.price, 0);
+  assert.equal(data.eventPageUrl, body.eventPageUrl); assert.equal(data.registration.url, body.registrationUrl);
+  const event = state.events.find((item) => String(item._id) === data.id); event.status = 'published';
+  const detail = await (await request('/c/harish/events/' + data.id)).text();
+  assert.match(detail, /ללא עלות, ברישום מראש/);
+  assert.match(detail, /class="btn btn--ghost event-page-link" href="https:\/\/culture.example\/details"/);
+  assert.match(detail, /href="https:\/\/signup.example\/register"/);
+  const cards = await (await request('/c/harish?view=cards&from=2026-10-01&to=2026-12-31&q=סדרה')).text();
+  assert.match(cards, /ללא עלות, ברישום מראש/);
+  const edit = await (await request(`/admin/harish/events/${data.id}/edit`)).text();
+  assert.match(edit, /value="free_registration" checked/); assert.match(edit, /value="https:\/\/culture.example\/details"/);
+});
+
+test('API preserves omitted new fields and supports clearing the event page link and advance registration', async () => {
+  Object.assign(state.events[0], { eventPageUrl: 'https://culture.example/details' });
+  state.events[0].pricing.requiresRegistration = true;
+  const body = input(); delete body.pricingType; body.isFree = true;
+  const update = (value) => fetch(`${base}/api/events/${ids.series}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
+  const kept = await (await update(body)).json();
+  assert.equal(kept.data.eventPageUrl, 'https://culture.example/details'); assert.equal(kept.data.pricing.requiresRegistration, true);
+  const cleared = await (await update({ ...body, eventPageUrl: '', pricing: { requiresRegistration: false } })).json();
+  assert.equal(cleared.data.eventPageUrl, ''); assert.equal(cleared.data.pricing.requiresRegistration, false);
+});
+
+test('invalid external event links are rejected without overwriting events; validation retains the form', async () => {
+  for (const eventPageUrl of ['javascript:alert(1)', 'data:text/html,hello', '//evil.example', 'https://user:password@example.com']) {
+    const result = await request('/api/events', 'writer', { ...input(), eventPageUrl });
+    assert.equal(result.status, 400); assert.equal(state.events.length, 4);
+  }
+  const response = await request('/admin/harish/events', 'writer', { ...input(), eventPageUrl: 'invalid' });
+  assert.equal(response.status, 400); const html = await response.text();
+  assert.match(html, /סדרה חדשה/); assert.match(html, /יש להזין קישור תקין לדף האירוע/);
+});

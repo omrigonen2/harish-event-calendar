@@ -87,8 +87,11 @@
       button.disabled = false; button.textContent = window.__UI?.['events.save'] || '';
     });
     const updatePrice = () => {
-      const paid = eventForm.querySelector('[name=pricingType]:checked')?.value === 'paid';
+      const selected = eventForm.querySelector('[name=pricingType]:checked')?.value;
+      const paid = selected === 'paid';
       document.getElementById('pricingFields').hidden = !paid;
+      const help = document.getElementById('advanceRegistrationHelp');
+      if (help) help.hidden = selected !== 'free_registration';
     };
     eventForm.querySelectorAll('[name=pricingType]').forEach((el) => el.addEventListener('change', updatePrice));
     updatePrice();

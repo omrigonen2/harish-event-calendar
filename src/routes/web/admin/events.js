@@ -28,6 +28,7 @@ function adminBase(req) {
 async function renderSaveError(req, res, error, event = null) {
   const uiLang = req.tenantSettings.defaultLanguage;
   const message = error.code === 'INVALID_REGISTRATION' ? translate('events.invalidRegistration', uiLang)
+    : error.code === 'INVALID_EVENT_PAGE_URL' ? translate('events.invalidEventPageUrl', uiLang)
     : error.code === 'INVALID_RECURRENCE' ? translate(error.message, uiLang) : error.message;
   const [categories, audiences, eventCharacters] = await Promise.all([
     listCategories(req.tenant._id), listAudiences(req.tenant._id), listEventCharacters(req.tenant._id),

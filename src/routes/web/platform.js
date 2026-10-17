@@ -25,6 +25,7 @@ import { listAudit } from '../../services/auditService.js';
 import { AUDIT_ACTIONS, TENANT_STATUS, DEFAULT_LANGUAGE, TENANT_PERMISSIONS } from '../../config/constants.js';
 import { normalizePermissions } from '../../lib/permissions.js';
 import { translate } from '../../lib/ui-i18n.js';
+import { deleteEmptySuspendedTenant } from '../../services/tenantDeletionService.js';
 
 const L = DEFAULT_LANGUAGE;
 
@@ -74,6 +75,19 @@ router.post(
     res.redirect('/platform/tenants');
   }),
 );
+
+// Super-admin-only removal of an empty suspended calendar; no content cascade.
+router.post('/tenants/:id/delete', asyncHandler(async (req, res) => {
+  try {
+    const tenant = await deleteEmptySuspendedTenant(req.params.id, req.body.confirmSlug);
+    await audit({ actor: req.user, action: AUDIT_ACTIONS.TENANT_DELETED, entityType: 'tenant', entityId: tenant._id, metadata: { slug: tenant.slug } });
+    req.flash('success', translate('platform.deleteEmptySuccess', L));
+  } catch (error) {
+    if (error.code !== 'TENANT_DELETE_REFUSED') throw error;
+    req.flash('error', translate('platform.deleteEmptyDenied', L));
+  }
+  res.redirect('/platform/tenants');
+}));
 
 // Tenant users (super admin can add users directly with a password)
 router.get(
