@@ -1,5 +1,6 @@
 <% layout('layouts/admin') -%>
 <% const b = `/admin/${tenant.slug}`; const supported = tenantSettings.supportedLanguages || []; %>
+<% const colors = calendarBrand().colors; %>
 <div class="page-head"><div><h1><%= t('settings.title') %></h1><p class="page-subtitle"><%= t('settings.intro') %></p></div></div>
 
 <% if (newToken) { %>
@@ -18,8 +19,8 @@
       <label class="field"><span><%= t('settings.calendarName') %></span><input type="text" name="name" value="<%= tenant.name %>"></label>
       <label class="field"><span><%= t('settings.description') %></span><textarea name="description" rows="3"><%= tenantSettings.description %></textarea></label>
       <div class="form--row">
-        <label class="field"><span><%= t('settings.primaryColor') %></span><input type="color" name="primaryColor" value="<%= tenantSettings.colors.primary %>"></label>
-        <label class="field"><span><%= t('settings.secondaryColor') %></span><input type="color" name="secondaryColor" value="<%= tenantSettings.colors.secondary %>"></label>
+        <label class="field"><span><%= t('settings.primaryColor') %></span><input type="color" name="primaryColor" value="<%= colors.primary %>"></label>
+        <label class="field"><span><%= t('settings.secondaryColor') %></span><input type="color" name="secondaryColor" value="<%= colors.secondary %>"></label>
       </div>
       <label class="field"><span><%= t('settings.logoMediaId') %></span><input type="text" name="logoMediaId" value="<%= tenantSettings.logoMediaId || '' %>" placeholder="<%= t('settings.logoPlaceholder') %>"></label>
       <label class="field"><span><%= t('settings.seoTitle') %></span><input type="text" name="seoTitle" value="<%= tenantSettings.seo.title %>"></label>

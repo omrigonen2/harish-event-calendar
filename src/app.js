@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import ejsMate from 'ejs-mate';
 
 import env from './config/env.js';
+import { HARISH_BRAND } from './config/harishBrand.js';
 import { sessionMiddleware } from './middleware/session.js';
 import { flashMiddleware } from './middleware/flash.js';
 import { currentUser } from './middleware/currentUser.js';
@@ -64,7 +65,10 @@ export function createApp() {
   app.use('/c/:tenantSlug', publicRoutes);
 
   app.get('/', asyncHandler(async (req, res) => {
-    if (!req.user) return res.redirect('/login');
+    if (!req.user) {
+      const home = req.hostname === HARISH_BRAND.hostname ? `/c/${HARISH_BRAND.slug}` : '/login';
+      return res.redirect(home);
+    }
     if (req.user.platformRole) return res.redirect('/platform/tenants');
     const membership = req.user.tenantMemberships.find((m) => m.active);
     if (!membership) return res.redirect('/login');

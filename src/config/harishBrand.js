@@ -1,9 +1,16 @@
-/** Brand tokens for the Harish culture & events calendar (not the municipal site). */
+/** Brand tokens for the Harish Hayom culture and events calendar. */
 export const HARISH_BRAND = {
+  slug: 'harish',
+  hostname: 'events.harishhayom.co.il',
   name: 'לוח התרבות והאירועים של חריש',
+  publisher: {
+    url: 'https://www.harishhayom.co.il/',
+    logo: { src: '/brand/harish-tarbut.webp', width: 744, height: 340 },
+    icon: '/brand/harish-tarbut-icon.png',
+  },
   colors: {
-    primary: '#1F54F4',
-    secondary: '#16191B',
+    primary: '#D41C24',
+    secondary: '#191919',
   },
   description:
     'המקום המרכזי לגלות מה קורה בחריש — מופעים, תרבות, ספורט, פעילויות קהילתיות ופנאי למשפחות, בני נוער ומבוגרים. מצאו את האירוע הבא שלכם.',

@@ -1,0 +1,227 @@
+/* Harish Hayom surfaces use the publisher's red, ink and white masthead. */
+:root {
+  --bg: #f5f4f3;
+  --text: #191919;
+  --muted: #575454;
+  --border: #dedada;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 4px 18px #1919190a;
+  --brand-wash: color-mix(in srgb, var(--brand-primary) 7%, white);
+  --brand-line: color-mix(in srgb, var(--brand-primary) 22%, white);
+}
+
+body {
+  font-family: "Noto Sans", Helvetica, Arial, sans-serif;
+}
+
+body:lang(he) {
+  font-family: Arial, sans-serif;
+}
+
+:focus-visible {
+  outline-color: var(--brand-primary);
+}
+
+.publisher-logo {
+  display: block;
+  width: var(--masthead-logo-width, 150px);
+  max-width: 100%;
+  height: auto;
+}
+
+.public-header,
+.topbar {
+  background: #fff;
+  border-block-start: 4px solid var(--brand-primary);
+}
+
+.public-header__inner {
+  min-height: 86px;
+}
+
+.public-header__brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.public-header__lang a,
+.viewswitch__btn {
+  border-radius: var(--radius-sm);
+}
+
+.public-header__lang a.is-active,
+.topbar__icon:hover,
+.empty-state__icon,
+.ev-row__date,
+.chip--character,
+.repeat-badge {
+  background: var(--brand-wash);
+  color: var(--brand-primary);
+}
+
+.calendar-intro {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--brand-primary);
+  border-radius: var(--radius);
+  padding-block: clamp(22px, 4vw, 40px);
+}
+
+.calendar-intro h1,
+.event-detail__title {
+  max-width: none;
+  font-weight: 700;
+}
+
+.calendar-intro > p {
+  margin-block-start: 10px;
+}
+
+.public-toolbar,
+.event-detail {
+  border-radius: var(--radius);
+}
+
+.viewswitch__btn,
+.event-detail__meta,
+.ev-card__price,
+.ev-card__img,
+.cover-preview,
+.table th,
+.marketing-output .result-area {
+  background: #f5f4f3;
+}
+
+.viewswitch__btn,
+.fc .fc-daygrid-day-number {
+  color: var(--text);
+}
+
+.viewswitch__btn:hover,
+.fc .fc-day-today .fc-daygrid-day-number {
+  color: var(--brand-primary);
+}
+
+.viewswitch__btn.is-active {
+  color: #fff;
+  box-shadow: none;
+}
+
+.public-footer {
+  background: var(--brand-secondary);
+  padding: 16px;
+}
+
+.public-footer a {
+  color: #fff;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 7px;
+}
+
+.fc {
+  --fc-today-bg-color: var(--brand-wash);
+  --fc-border-color: var(--border);
+  --fc-button-border-color: var(--border);
+  --fc-button-text-color: var(--text);
+  --fc-button-hover-bg-color: var(--brand-wash);
+  --fc-button-hover-border-color: var(--brand-line);
+  --fc-button-active-bg-color: var(--brand-primary);
+  --fc-button-active-border-color: var(--brand-primary);
+}
+
+.fc .fc-daygrid-more-link {
+  background: var(--brand-wash);
+  color: var(--brand-primary);
+}
+
+.topbar__brand {
+  --masthead-logo-width: 104px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.topbar__section {
+  border-inline-start: 1px solid var(--border);
+  padding-inline-start: 12px;
+}
+
+.sidenav__identity {
+  border-inline-start: 3px solid var(--brand-primary);
+  margin-inline: 4px;
+  padding-block: 5px;
+}
+
+.sidenav__link,
+.editor-sections a,
+.event-detail__meta {
+  color: var(--text);
+}
+
+.sidenav__link:hover,
+.table tbody tr:hover {
+  background: #f8f6f5;
+}
+
+.stat {
+  border-block-start-color: var(--brand-line);
+}
+
+.choice-row .check:has(:checked),
+.taxonomy-choices .check:has(:checked),
+.recurrence-preview,
+.dropzone.is-drag {
+  background: var(--brand-wash);
+  border-color: var(--brand-line);
+}
+
+.auth {
+  background: var(--bg);
+}
+
+.auth__card {
+  border-block-start: 4px solid var(--brand-primary);
+}
+
+.auth__brand {
+  --masthead-logo-width: 170px;
+  color: var(--muted);
+  margin-block-end: 20px;
+}
+
+.auth__brand .publisher-logo {
+  margin-inline: auto;
+}
+
+.auth__brand p {
+  margin: 8px 0 0;
+  font-size: .85rem;
+}
+
+@media (max-width: 620px) {
+  .public-header__brand {
+    --masthead-logo-width: 124px;
+  }
+
+  .topbar__brand {
+    --masthead-logo-width: 86px;
+    flex-shrink: 0;
+  }
+
+  .topbar__section {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

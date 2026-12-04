@@ -1,0 +1,12 @@
+<% if (brand.publisher) { %>
+  <link rel="icon" type="image/png" href="<%= brand.publisher.icon %>">
+  <link rel="stylesheet" href="/css/harish-hayom.css">
+<% } %>
+<% if (brand.colors.primary || brand.colors.secondary) { %>
+  <style>
+    :root {
+      <% if (brand.colors.primary) { %>--brand-primary: <%= brand.colors.primary %>;<% } %>
+      <% if (brand.colors.secondary) { %>--brand-secondary: <%= brand.colors.secondary %>;<% } %>
+    }
+  </style>
+<% } %>

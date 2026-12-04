@@ -9,7 +9,12 @@
 <% const canMarketing = isManager || perms.aiMarketing === true; %>
 
 <aside class="sidenav" id="adminNav">
-  <% if (typeof tenant !== 'undefined' && tenant) { %><div class="sidenav__identity"><span class="sidenav__monogram" aria-hidden="true"><%= tenant.name.slice(0, 1) %></span><div><strong><%= tenant.name %></strong><small><%= t('nav.dashboard') %> · <%= t('nav.events') %></small></div></div><% } %>
+  <% if (typeof tenant !== 'undefined' && tenant) { %>
+    <div class="sidenav__identity">
+      <% if (!brand.publisher) { %><span class="sidenav__monogram" aria-hidden="true"><%= tenant.name.slice(0, 1) %></span><% } %>
+      <div><strong><%= tenant.name %></strong><% if (!brand.publisher) { %><small><%= t('nav.dashboard') %> · <%= t('nav.events') %></small><% } %></div>
+    </div>
+  <% } %>
 
   <nav class="sidenav__nav" aria-label="<%= t('ui.navigation') %>">
 

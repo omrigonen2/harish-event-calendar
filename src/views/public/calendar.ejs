@@ -1,7 +1,11 @@
 <% layout('layouts/public') -%>
 <% const base = `/c/${tenant.slug}`; %>
 
-<section class="calendar-intro"><p class="eyebrow"><%= t('public.discover') %></p><h1><%= tenant.name %></h1><% if (tenantSettings.description) { %><p><%= tenantSettings.description %></p><% } %></section>
+<section class="calendar-intro">
+  <% if (!calendarBrand().publisher) { %><p class="eyebrow"><%= t('public.discover') %></p><% } %>
+  <h1><%= tenant.name %></h1>
+  <% if (tenantSettings.description) { %><p><%= tenantSettings.description %></p><% } %>
+</section>
 
 <div class="public-toolbar">
   <nav class="viewswitch" aria-label="<%= t('public.backToCalendar') %>">

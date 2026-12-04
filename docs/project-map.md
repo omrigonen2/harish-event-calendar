@@ -68,9 +68,19 @@ installed, but CSP and COEP are currently disabled in `src/app.js`.
 | Dashboard | `src/routes/web/admin/dashboard.js`, `src/services/dashboardService.js` | `src/views/admin/dashboard.ejs` |
 | Audit and notifications | `auditService.js`, `notificationService.js`, `emailService.js` | Admin audit/notifications routes and views, `src/lib/emailTemplates.js`, `resend.js`, `sendgrid.js` |
 | REST API | `src/routes/api/v1/index.js` and resource routers | `src/middleware/apiAuth.js`, `src/services/apiTokenService.js` |
-| Branding and shared styling | `src/config/harishBrand.js`, `public/css/app.css` | Tenant colors/SEO in settings; `src/views/layouts` |
+| Branding and shared styling | `src/config/harishBrand.js`, `src/lib/calendarBrand.js` | `public/css/harish-hayom.css`, shared layouts, and tenant branding settings |
 
 Unqualified service filenames in the table are under `src/services/`.
+
+The `harish` calendar and the shared sign-in and platform screens use the
+supplied Harish Tarbut logo and the [Harish Hayom](https://www.harishhayom.co.il/)
+red accent.
+The Harish theme treats the original blue and dark seed colors as legacy
+defaults, and renders saved custom colors when they differ from those defaults.
+Other tenant calendars and their administration screens use their own colors.
+The cropped logo and its favicon are served locally from `public/brand`.
+The root of `events.harishhayom.co.il` opens the public Harish calendar for
+signed-out visitors. The sign-in page is at `/login`.
 
 ## Data model
 

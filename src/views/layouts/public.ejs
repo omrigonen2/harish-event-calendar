@@ -1,28 +1,29 @@
+<% const brand = calendarBrand(); %>
 <!doctype html>
 <html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><%= title %></title>
+  <title><%= title %><% if (brand.publisher) { %> · <%= t('brand.name') %><% } %></title>
   <% const seo = (typeof tenantSettings !== 'undefined' && tenantSettings.seo) ? tenantSettings.seo : {}; %>
   <meta name="description" content="<%= seo.description || (typeof tenant !== 'undefined' ? tenant.name : '') %>">
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/ui-refresh.css">
   <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css" rel="stylesheet">
-  <% if (typeof tenantSettings !== 'undefined' && tenantSettings) { %>
-  <style>
-    :root {
-      --brand-primary: <%= tenantSettings.colors.primary %>;
-      --brand-secondary: <%= tenantSettings.colors.secondary %>;
-    }
-  </style>
-  <% } %>
+  <% if (brand.publisher) { %><meta property="og:site_name" content="<%= t('brand.name') %>"><% } %>
+  <%- include('../partials/brand-head', { brand }) %>
 </head>
 <body class="public">
   <a class="skip-link" href="#mainContent"><%= t('common.skipToContent') %></a>
   <header class="public-header">
     <div class="public-header__inner">
-      <a class="public-header__brand" href="/c/<%= tenant.slug %>"><%= tenant.name %></a>
+      <% if (brand.publisher) { %>
+        <a class="public-header__brand" href="<%= typeof calendarBackUrl !== 'undefined' ? calendarBackUrl : '/c/' + tenant.slug %>" aria-label="<%= t('brand.calendarHome') %>">
+          <%- include('../partials/publisher-logo', { publisher: brand.publisher }) %>
+        </a>
+      <% } else { %>
+        <a class="public-header__brand" href="/c/<%= tenant.slug %>"><%= tenant.name %></a>
+      <% } %>
       <nav class="public-header__lang" aria-label="<%= t('ui.languages') %>">
         <% (tenantSettings.supportedLanguages || []).forEach(function(code){ %>
           <a class="<%= (typeof lang !== 'undefined' && lang === code) ? 'is-active' : '' %>" data-language="<%= code %>" lang="<%= code %>" <%- lang === code ? 'aria-current="true"' : '' %>
@@ -35,7 +36,11 @@
     <%- body %>
   </main>
   <footer class="public-footer">
-    <p><%= t('public.poweredBy') %></p>
+    <% if (brand.publisher) { %>
+      <a href="<%= brand.publisher.url %>"><%= t('brand.publisherWebsite') %> <span aria-hidden="true">↗</span></a>
+    <% } else { %>
+      <p><%= t('public.poweredBy') %></p>
+    <% } %>
   </footer>
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
   <script>window.__UI = <%- JSON.stringify(uiStrings || {}) %>;</script>

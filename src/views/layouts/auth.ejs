@@ -1,3 +1,4 @@
+<% const brand = calendarBrand(); %>
 <!doctype html>
 
 <html lang="<%= typeof adminLang !== 'undefined' ? adminLang : 'he' %>" dir="<%= typeof adminDir !== 'undefined' ? adminDir : 'rtl' %>">
@@ -8,10 +9,11 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <title><%= title %> · <%= typeof t === 'function' ? t('app.title') : 'City Events Calendar' %></title>
+  <title><%= title %> · <%= t('brand.name') %></title>
 
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/ui-refresh.css">
+  <%- include('../partials/brand-head', { brand }) %>
 
 </head>
 
@@ -19,7 +21,10 @@
 
   <div class="auth__card">
 
-    <div class="auth__brand"><%= typeof t === 'function' ? t('app.title') : 'City Events Calendar' %></div>
+    <div class="auth__brand">
+      <%- include('../partials/publisher-logo', { publisher: brand.publisher }) %>
+      <p><%= t('brand.calendarAdmin') %></p>
+    </div>
 
     <%- include('../partials/flash') %>
 

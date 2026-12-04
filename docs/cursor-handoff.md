@@ -50,7 +50,7 @@ old editor's tools. The current user's instructions remain authoritative.
 | Email | Resend |
 | Integration ownership | Platform defaults; super-admin-controlled overrides per tenant/integration |
 | Harish identity | **לוח התרבות והאירועים של חריש**, not an official municipal board |
-| Brand seed | Primary `#1F54F4`, secondary `#16191B`, shared brand description/SEO/prompt |
+| Brand seed | Harish Hayom primary `#D41C24` and secondary `#191919`. The original seed colors were `#1F54F4` and `#16191B`. |
 | Permissions | Separate write, publish, own/all scope, marketing, and manager flags on each membership |
 | Editor visibility | Own events/media and scoped dashboard; wider access only when granted |
 | User creation | Managers invite; platform super admin may add directly |

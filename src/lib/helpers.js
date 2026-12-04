@@ -1,6 +1,7 @@
 import { LANGUAGES, DEFAULT_LANGUAGE } from '../config/constants.js';
 import { resolveLabel, languageLabel as langLabel } from '../lib/i18n.js';
 import { translate, uiStringsFor, uiLang } from '../lib/ui-i18n.js';
+import { resolveCalendarBrand } from './calendarBrand.js';
 import { zonedParts, recurrenceSummary } from '../../public/js/recurrence.js';
 
 export function i18n(value, lang = DEFAULT_LANGUAGE, fallbackOrder = []) {
@@ -38,6 +39,7 @@ export function viewHelpers(req, res, next) {
     res.locals.adminDir = lang === 'he' ? 'rtl' : 'ltr';
   }
   res.locals.t = (key, vars) => translate(key, getLang(), vars);
+  res.locals.calendarBrand = () => resolveCalendarBrand(res.locals.tenant, res.locals.tenantSettings);
   res.locals.tView = (view) => translate(`view.${view}`, getLang()) || view;
   res.locals.tStatus = (status) => translate(`status.${status}`, getLang()) || status;
   res.locals.tSort = (sort) => translate(`sort.${sort}`, getLang()) || sort;
