@@ -68,6 +68,25 @@ test('calendar expands old anchors in the visible period and excludes drafts and
   assert.match(event.url, /occurrence=2026-11-01/); assert.match(event.url, /date=2026-11-10/);
 });
 
+test('weekly Wednesday events end on their occurrence day even with a later series end', async () => {
+  const response = await request(`/admin/harish/events/${ids.series}`, 'writer', {
+    ...input(),
+    startDate: '2026-11-11',
+    endDate: '2026-11-11',
+    recurrence: { frequency: 'weekly', interval: 1, weekdays: [3], endMode: 'until', until: '2026-12-16' },
+  });
+  assert.equal(response.status, 302);
+  const feed = await request('/c/harish/calendar-events?rangeStart=2026-11-29&rangeEnd=2027-01-09&view=month');
+  assert.equal(feed.status, 200);
+  const { events } = await feed.json();
+  const occurrences = events.filter((event) => event.id.startsWith(`${ids.series}:`));
+  assert.deepEqual(occurrences.map(({ calendarStart, calendarEnd }) => [calendarStart, calendarEnd]), [
+    ['2026-12-02T18:00', '2026-12-02T20:00'],
+    ['2026-12-09T18:00', '2026-12-09T20:00'],
+    ['2026-12-16T18:00', '2026-12-16T20:00'],
+  ]);
+});
+
 test('public occurrence detail and ICS use the selected date, and reject skips/forged dates', async () => {
   const path = `/c/harish/events/${ids.series}`;
   const html = await (await request(`${path}?occurrence=2026-11-01&view=cards&category=music`)).text();

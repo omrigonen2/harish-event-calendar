@@ -12,6 +12,7 @@
   const selected = (key) => array(submitted ? submitted[key] : event?.[key]);
   const tr = (code) => submitted ? submitted.translations?.[code] || {} : event?.translations?.get?.(code) || event?.translations?.[code] || {};
   const rule = submitted ? submitted.recurrence || {} : event?.recurrence || {};
+  const recurring = rule.frequency && rule.frequency !== 'none';
   const primary = supported.includes(tenantSettings.defaultLanguage) ? tenantSettings.defaultLanguage : supported[0];
 %>
 <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
@@ -52,7 +53,11 @@
           <label class="field" data-time-field><span><%= t('events.startTime') %></span><input type="time" name="startTime" value="<%= value('startTime', event ? formatTimeInput(event.startAt, zone) : '18:00') %>"></label>
         </div>
         <div class="form--row">
-          <label class="field"><span><%= t('events.endDate') %></span><input type="date" name="endDate" value="<%= value('endDate', event?.endAt ? formatDateInput(event.endAt, zone) : '') %>"></label>
+          <label class="field">
+            <span id="eventEndDateLabel"><%= t(recurring ? 'recurrence.occurrenceEndDate' : 'events.endDate') %></span>
+            <input type="date" name="endDate" aria-labelledby="eventEndDateLabel" <% if (recurring) { %>aria-describedby="occurrenceEndHelp"<% } %> value="<%= value('endDate', event?.endAt ? formatDateInput(event.endAt, zone) : '') %>">
+            <small class="muted" id="occurrenceEndHelp" <%= recurring ? '' : 'hidden' %>><%= t('recurrence.occurrenceEndHelp') %></small>
+          </label>
           <label class="field" data-time-field><span><%= t('events.endTime') %></span><input type="time" name="endTime" value="<%= value('endTime', event?.endAt ? formatTimeInput(event.endAt, zone) : '') %>"></label>
         </div>
         <hr class="section-divider"><%- include('recurrence', { rule, zone }) %>

@@ -4,6 +4,7 @@
 <div id="repeatOptions">
   <div class="repeat-interval"><label class="field"><span><%= t('recurrence.interval') %></span><input type="number" name="recurrence[interval]" min="1" max="52" required value="<%= rule.interval || 1 %>"></label><span id="repeatUnit" class="muted"></span></div>
   <fieldset id="repeatWeekdays"><legend><%= t('recurrence.weekdays') %></legend><div class="weekday-choices"><% for (let day = 0; day < 7; day++) { %><label><input type="checkbox" name="recurrence[weekdays]" value="<%= day %>" <%= (Array.isArray(rule.weekdays) ? rule.weekdays.map(Number) : rule.weekdays !== undefined ? [Number(rule.weekdays)] : []).includes(day) ? 'checked' : '' %>><span><%= t(`weekday.${day}`) %></span></label><% } %></div></fieldset>
+  <p class="muted sm" id="repeatWeeklyHelp" <%= rule.frequency === 'weekly' ? '' : 'hidden' %>><%= t('recurrence.weeklyIntervalHelp') %></p>
   <div id="repeatMonthly">
     <label class="field"><span><%= t('recurrence.monthlyMode') %></span><select name="recurrence[monthlyMode]"><option value="day" <%= rule.monthlyMode !== 'ordinal' ? 'selected' : '' %>><%= t('recurrence.monthDay') %></option><option value="ordinal" <%= rule.monthlyMode === 'ordinal' ? 'selected' : '' %>><%= t('recurrence.ordinalMode') %></option></select></label>
     <label class="field" id="repeatMonthDay"><span><%= t('recurrence.monthDay') %></span><input type="number" name="recurrence[monthDay]" min="1" max="31" required value="<%= rule.monthDay || 1 %>"></label>

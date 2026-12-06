@@ -138,6 +138,10 @@ body:lang(he) {
   color: var(--brand-primary);
 }
 
+.fc .fc-daygrid-dot-event .fc-event-title {
+  color: #000;
+}
+
 .topbar__brand {
   --masthead-logo-width: 104px;
   display: inline-flex;
